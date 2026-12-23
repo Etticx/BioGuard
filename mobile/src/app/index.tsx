@@ -35,7 +35,7 @@ export default function IdentifyScreen() {
     return () => { cancelled = true; fade.stopAnimation(); };
   }, [photo, result, fade]);
 
-  if(privateBeta&&(!session||session.user.must_change_password))return <ScreenShell><View style={{gap:18}}><Text variant="labelLarge">BioGuard · Private beta</Text><TeamSignIn/><Button onPress={()=>router.push('/beta-information')}>About this test</Button></View></ScreenShell>;
+  if(privateBeta&&(!session||session.user.must_change_password))return <ScreenShell><View style={{gap:16}}><TeamSignIn/><Button mode="text" labelStyle={{textDecorationLine:'underline'}} onPress={()=>router.push('/beta-information')}>About this beta</Button></View></ScreenShell>;
 
   if(session?.user.role==='ecology')return <ScreenShell><TeamReports onBack={()=>router.replace('/')} home/></ScreenShell>;
 
