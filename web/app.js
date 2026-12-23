@@ -21,7 +21,7 @@ function button(label,run,cls='secondary'){const b=node('button',label,cls);b.ty
 function fact(label,value){const e=node('div');e.append(node('span',label,'fact-label'),node('span',value??'-'));return e;}
 function photoImage(photo,alt){const image=node('img');image.src=photo.url;image.alt=alt;image.loading='lazy';return image;}
 function openPhoto(photo,alt){const dialog=node('dialog',undefined,'photo-viewer');dialog.setAttribute('aria-label',alt);dialog.append(photoImage(photo,alt),button('Close photo',()=>dialog.close(),'primary'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
-const photoNames={sighting:'Reported plant',overview:'Wider view',information:'Extra photo',work_evidence:'Evidence photo',inspection_finding:'Additional plant'};
+const photoNames={identification:'Reported plant',overview:'Wider view',additional:'Extra photo',work_evidence:'Evidence photo',inspection_finding:'Additional plant'};
 function photos(container,report,ids,labels={}){const grid=node('div',undefined,'photos work');for(const id of ids){const photo=report.photos.find(p=>p.id===id);if(!photo)continue;const label=labels[photo.id]??photoNames[photo.kind]??photo.kind.replaceAll('_',' '),alt=label+' for '+report.reference,fig=node('figure');fig.append(node('figcaption',label),photoImage(photo,alt),button('View full photo',()=>openPhoto(photo,alt),'text-button'));grid.append(fig);}container.append(grid);}
 async function enter(user){if(!['ground','ecology','management'].includes(user.role))throw new Error('Could not read your account.');if(user.role!=='management'||user.must_change_password){showLogin(true);return;}currentUser=user;$('#entry-panel').hidden=true;$('#workspace').hidden=false;$('#account').hidden=false;$('#account-name').textContent=user.display_name;teams=await api('/teams');showView('reports');await loadReports();await loadNotices();}
 async function loadReports(){if(loading)return;loading=true;$('#refresh').disabled=true;try{reports=await api('/reports');teams=await api('/teams');drawInbox();if(selectedId){const item=reports.find(r=>r.id===selectedId);if(item)drawDetail(item);}}catch(e){feedback(e.message,true);}finally{loading=false;$('#refresh').disabled=false;}}
@@ -155,19 +155,26 @@ function formatSteps(value){
 function draftText(key,value){return ['removal_instructions','replanting_instructions'].includes(key)?formatSteps(value):String(value??'');}
 function planFields(form,initial={},report=null,reviewNotes=null){
  if(!report||(initial.id&&initial.work_type!=='restoration'))return legacyPlanFields(form,initial);
- form.append(node('h3','Restoration job'),node('p','One job for removal and approved replanting.','compact-note'));
- const crew=select(form,'Assign ecology team','assigned_team_id',[['','Choose ecology team'],...teams.filter(t=>t.members>0).map(t=>[t.id,t.name])],initial.team_id??initial.assigned_team_id);crew.required=true;
- const due=field(form,'Due date','due_on','input',initial.due_on??'');due.type='date';due.min=today();due.required=true;
+ const confirmStep=node('section',undefined,'step confirm-step'),panel=node('section',undefined,'restoration-draft-panel'),assignStep=node('section',undefined,'step');
+ confirmStep.append(node('h3','1. Confirm the plant'),node('p','Compare the photo with the suggested species. Nobody can be sent to remove it until you confirm.'));
+ panel.append(node('h3','2. Check the plan'),node('p','Drafted by AI. Read and edit all four parts before you assign.'));
+ assignStep.append(node('h3','3. Assign the team'));
+ const teamFields=node('div',undefined,'field-row');assignStep.append(teamFields);
+ const crew=select(teamFields,'Ecology team','assigned_team_id',[['','Choose a team'],...teams.filter(t=>t.members>0).map(t=>[t.id,t.name])],initial.team_id??initial.assigned_team_id);crew.required=true;
+ const due=field(teamFields,'Due date','due_on','input',initial.due_on??'');due.type='date';due.min=today();due.required=true;
  const classified=report.prediction?.predicted_species??report.review?.confirmed_species??'';
- const species=field(form,'Correct scientific name','species_correction','input',initial.confirmed_species||classified);species.maxLength=160;species.parentElement.hidden=true;
- const correction=button('Correct identification',()=>{species.parentElement.hidden=!species.parentElement.hidden;species.required=!species.value.trim();if(!species.parentElement.hidden)species.focus?.();},'text-button');form.append(correction);
+ const species=field(confirmStep,'Scientific name','species_correction','input',initial.confirmed_species||classified);species.maxLength=160;species.parentElement.hidden=true;
+ const correction=button('Change plant name',()=>{species.parentElement.hidden=!species.parentElement.hidden;species.required=!species.value.trim();if(!species.parentElement.hidden)species.focus?.();},'secondary');
  if(!species.value.trim())species.parentElement.hidden=false;
- const approved=check(form,`I confirm ${species.value||'this plant'} is invasive and approve removal at this site.`,initial.confirmed_invasive===true);approved.required=true;
- const panel=node('section',undefined,'restoration-draft-panel');panel.hidden=true;form.append(panel);
+ const confirmation=()=>`I confirm this plant is ${species.value.trim()||'the species named above'}, it is invasive, and it may be removed at this site.`;
+ const approved=check(confirmStep,confirmation(),initial.confirmed_invasive===true);approved.required=true;
+ const hint=node('p','Tick the box to prepare the plan.','caution');confirmStep.append(hint,correction);
+ const later=node('div',undefined,'later-steps');later.append(node('p','2. Check the plan','later'),node('p','3. Assign the team','later'),node('p','These open after you confirm the plant.','compact-note'));
+ panel.hidden=true;form.append(confirmStep,later,panel,assignStep);
  const status=node('p','','compact-note');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const editor=node('div',undefined,'restoration-document');editor.hidden=true;
  const content=body=>body.innerText??body.textContent;
- const sections={};const labels={removal_instructions:'Removal',replacement_species:'Replacement species',replanting_instructions:'Replanting',review_notes:'Handover note'};
+ const sections={};const labels={removal_instructions:'Removal',replacement_species:'Replacement species',replanting_instructions:'Replanting',review_notes:'Note to the Ecology team'};
  for(const [key,label] of Object.entries(labels)){
   const heading=node('h4',label);const body=node('div','','draft-paragraph');body.contentEditable='plaintext-only';body.setAttribute('role','textbox');body.setAttribute('aria-label',label);body.setAttribute('aria-multiline','true');body.dataset.placeholder=key==='replacement_species'?'Enter the management-approved replacement species':'Edit this section';
   body.addEventListener('input',()=>{if(reviewNotes&&key==='review_notes')reviewNotes.value=content(body);});
@@ -192,12 +199,12 @@ function planFields(form,initial={},report=null,reviewNotes=null){
   if(researchSources.length){const details=node('details');details.append(node('summary','Research sources'));appendResearchLinks(details,researchSources);researchPanel.append(details);}
  }
  let version=0,controller=null;
- function show(){approved.parentElement.lastChild.textContent=`I confirm ${species.value||'this plant'} is invasive and approve removal at this site.`;panel.hidden=!approved.checked;if(reviewNotes)reviewNotes.parentElement.hidden=true;}
+ function show(){approved.parentElement.lastChild.textContent=confirmation();panel.hidden=assignStep.hidden=!approved.checked;later.hidden=hint.hidden=approved.checked;if(reviewNotes)reviewNotes.parentElement.hidden=true;}
  function cancel(){version++;if(controller)controller.abort();controller=null;if(approved.checked&&editor.hidden){status.textContent='Draft preparation interrupted. Retry to prepare the plan.';retry.hidden=false;}}
  async function generate(provider='groq',previousSnapshot=null){
   cancel();if(!approved.checked)return;lastProvider=provider;const confirmed=species.value.trim();show();retry.hidden=true;
   if(confirmed.length<3){status.textContent='Enter the confirmed species first.';retry.hidden=false;return;}
-  const current=version;controller=new AbortController();status.textContent=provider==='local'?'Groq is unavailable. Preparing your draft with local Qwen...':'Preparing your restoration draft...';
+  const current=version;controller=new AbortController();status.textContent=provider==='local'?'Groq is unavailable. Preparing your draft with local Qwen...':'Preparing the plan. This can take a moment...';
   const snapshot=previousSnapshot??Object.fromEntries(Object.entries(sections).map(([key,body])=>[key,content(body)]));
   try{
    const result=await post(`/reports/${report.id}/restoration-draft`,{revision:report.revision,confirmed_species:confirmed,confirmed_invasive:true,...(provider==='local'?{provider:'local'}:{})},{signal:controller.signal});
@@ -205,7 +212,7 @@ function planFields(form,initial={},report=null,reviewNotes=null){
    for(const [key,body] of Object.entries(sections))if(content(body)===snapshot[key])body.textContent=draftText(key,result[key]);
    if(reviewNotes)reviewNotes.value=content(sections.review_notes);
    lastPlanting=content(sections.replanting_instructions);renderResearch(result);
-   editor.hidden=false;status.textContent=(provider==='local'?'Local backup draft ready. ':'')+'Review all four restoration sections. Edit directly before saving.';
+   editor.hidden=false;status.textContent=(provider==='local'?'Local backup draft ready. ':'')+'Draft ready. You can edit any part.';
   }catch(error){
    if(current!==version||error.name==='AbortError'||!approved.checked||species.value.trim()!==confirmed||form.hidden||form.isConnected===false)return;
    if(provider==='groq'&&error.localBackup)return generate('local',snapshot);
@@ -217,11 +224,11 @@ function planFields(form,initial={},report=null,reviewNotes=null){
  species.addEventListener('input',()=>{cancel();approved.checked=false;editor.hidden=true;for(const body of Object.values(sections))body.textContent='';researchPanel.hidden=true;researchSources=[];if(reviewNotes)reviewNotes.value='';show();});
  species.addEventListener('change',()=>{const host=document.getElementById?.('inspection-guidance');if(host&&host.dataset.reportId===report.id)void loadInspectionGuidance(report,host,species.value.trim());});
  const initialValues={...initial,review_notes:reviewNotes?.value||initial.notes||''};
- if(initial.removal_instructions||initial.replanting_instructions){for(const [key,body] of Object.entries(sections))body.textContent=draftText(key,initialValues[key]);editor.hidden=false;status.textContent='Review and edit this restoration plan directly.';lastPlanting=content(sections.replanting_instructions);if(researchSources.length)renderResearch({sources:researchSources,candidates:[],research_notice:'Sources retained from the approved plan.'});}
+ if(initial.removal_instructions||initial.replanting_instructions){for(const [key,body] of Object.entries(sections))body.textContent=draftText(key,initialValues[key]);editor.hidden=false;status.textContent='This is the current plan. You can edit any part.';lastPlanting=content(sections.replanting_instructions);if(researchSources.length)renderResearch({sources:researchSources,candidates:[],research_notice:'Sources retained from the approved plan.'});}
  show();
  const values=()=>{
-  if(!approved.checked)throw new Error('Confirm the invasive species first.');
-  if(editor.hidden)throw new Error('Wait for the restoration draft, or retry if generation failed.');
+  if(!approved.checked)throw new Error('Confirm the plant first.');
+  if(editor.hidden)throw new Error('Wait for the plan to finish, or press Retry draft.');
   const plan=Object.fromEntries(Object.entries(sections).map(([key,body])=>[key,draftText(key,content(body)).trim()]));
   for(const [key,value] of Object.entries(plan)){if(!value)throw new Error('Complete '+labels[key].toLowerCase()+' in the draft.');if(value.length>(key==='replacement_species'?160:1600))throw new Error(labels[key]+' is too long.');}
   const inspectionHost=document.getElementById?.('inspection-guidance');
@@ -232,7 +239,7 @@ function planFields(form,initial={},report=null,reviewNotes=null){
   if(inspected&&!inspectionBrief.trim())throw new Error('Complete the inspection guidance before saving.');
   return {inspection_brief:inspectionBrief,work_type:'restoration',assigned_team_id:crew.value,due_on:due.value,priority:initial.priority??'normal',confirmed_species:species.value.trim(),confirmed_invasive:true,removal_instructions:plan.removal_instructions,replacement_species:plan.replacement_species,replanting_instructions:plan.replanting_instructions,notes:plan.review_notes,research_sources:researchSources.map(source=>source.url).slice(0,8)};
  };
- values.cancel=cancel;return values;
+ values.cancel=cancel;values.assignStep=assignStep;return values;
 }
 function legacyPlanFields(form,initial={},report=null,reviewNotes=null){
  const kind={value:initial.id?initial.work_type:'restoration'};form.append(node('h3',kind.value==='restoration'?'Restoration job':workNames[kind.value]),node('p',kind.value==='restoration'?'Remove the invasive plant and replant with the approved replacement.':'Existing assignment · original instructions retained.','compact-note'));
@@ -248,15 +255,22 @@ function legacyPlanFields(form,initial={},report=null,reviewNotes=null){
  return ()=>({work_type:kind.value,assigned_team_id:crew.value,due_on:due.value,priority:initial.priority??'normal',confirmed_species:species.value.trim(),confirmed_invasive:['restoration','removal'].includes(kind.value)?approved.checked:null,removal_instructions:['restoration','removal'].includes(kind.value)?removal.value.trim():'',replacement_species:['restoration','replanting'].includes(kind.value)?replacement.value.trim():'',replanting_instructions:['restoration','replanting'].includes(kind.value)?planting.value.trim():''});
 }
 function drawReview(detail,report){
- detail.append(node('hr',undefined,'divider'),node('h3','Next step'));
- const form=node('form',undefined,'review-form');
- const decision=select(form,'Decision','decision',[['assign','Assign restoration job'],['request_info','Request more information'],['no_action','Close - no work needed']]);
- const work=node('div',undefined,'work-fields');form.append(work);
- const notes=text(form,'Instructions or review note','review_notes');notes.required=true;
- const values=planFields(work,{},report,notes);notes.required=false;
- const err=node('p','','error'),submit=node('button','Save decision','primary');submit.type='submit';form.append(err,submit);
- decision.addEventListener('change',()=>{values.cancel?.();work.hidden=decision.value!=='assign';notes.parentElement.hidden=decision.value==='assign';notes.required=work.hidden;for(const input of work.querySelectorAll('input,select,textarea'))input.disabled=work.hidden;});
- form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{await post(`/reports/${report.id}/review`,{revision:report.revision,decision:decision.value,notes:notes.value.trim(),...(decision.value==='assign'?values():{})});feedback('Decision saved.');await loadReports();await loadNotices();}catch(f){err.textContent=f.message;submit.disabled=false;}});detail.append(form);
+ const form=node('form',undefined,'review-form'),work=node('div',undefined,'work-fields'),other=node('section',undefined,'step');
+ const otherTitle=node('h3'),notes=text(other,'Reason or question','review_notes');other.prepend(otherTitle);
+ const values=planFields(work,{},report,notes);
+ const links=node('div',undefined,'other-decisions'),err=node('p','','error'),submit=node('button','','primary');submit.type='submit';
+ const choices={assign:{label:'Assign removal and replanting'},request_info:{label:'Send request',title:'Request more information',done:'Request sent to the reporter.'},no_action:{label:'Close ticket',title:'Close, no work needed',done:'Ticket closed.'}};
+ let decision='assign';
+ function choose(next){
+  if(next!=='assign')values.cancel?.();decision=next;const assigning=next==='assign';err.textContent='';
+  work.hidden=links.hidden=!assigning;other.hidden=assigning;notes.parentElement.hidden=assigning;notes.required=!assigning;if(!assigning)otherTitle.textContent=choices[next].title;
+  for(const input of work.querySelectorAll('input,select,textarea'))input.disabled=!assigning;
+  submit.textContent=choices[next].label;if(assigning)values.assignStep.append(err,submit);else{other.append(err,submit,back);notes.focus();}
+ }
+ const back=button('Back to the plant check',()=>choose('assign'),'text-button');
+ links.append(node('p','No removal needed?'),button(choices.request_info.title,()=>choose('request_info'),'text-button'),button(choices.no_action.title,()=>choose('no_action'),'text-button'));
+ form.append(work,links,other);choose('assign');
+ form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;try{await post(`/reports/${report.id}/review`,{revision:report.revision,decision,notes:notes.value.trim(),...(decision==='assign'?values():{})});feedback(choices[decision].done??'Job assigned to the Ecology team.');await loadReports();await loadNotices();}catch(f){err.textContent=f.message;submit.disabled=false;}});detail.append(form);
 }
 function drawWork(detail,report,work){
  const card=node('section',undefined,'visit');card.append(node('h3',work.followup_of?'Follow-up inspection - '+work.confirmed_species:workNames[work.work_type]??work.work_type),badge(work.status),fact('Ecology team',work.team_name),fact('Due',work.due_on?niceDate(work.due_on):'Date needs review'),node('p',work.notes,'note'));
