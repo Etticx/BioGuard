@@ -31,5 +31,7 @@ export const theme = {
     secondaryContainer: colors.paleGreen,
     onSecondaryContainer: colors.green,
     error: '#943A31',
+    surfaceDisabled: '#DDE3DA',
+    onSurfaceDisabled: '#4E5750',
   },
 };

@@ -206,8 +206,9 @@ function planFields(form,initial={},report=null,reviewNotes=null){
     status.textContent='Replacement selected. Review its site checks and edit the plan before saving.';
    }));appendResearchLinks(card,candidate.sources??[]);researchPanel.append(card);
   }
-  if(result.provider)researchPanel.append(node('p',`Draft provider: ${result.provider==='local'?'Local backup':'Groq'} · ${result.model??''}`,'compact-note'));
-  if(result.request_receipt){const usage=result.request_receipt;researchPanel.append(node('p',`Groq requests this action: ${usage.groq_requests}${usage.cached?' (cached draft)':''}. Local requests: ${usage.local_requests??0}`,'compact-note'));const receipt=node('details');receipt.append(node('summary','Usage receipt'),node('p','Pipeline: '+usage.pipeline,'compact-note'),node('p','Action: '+usage.action_id,'compact-note'));if(usage.provider_request_id)receipt.append(node('p','Provider request: '+usage.provider_request_id,'compact-note'));researchPanel.append(receipt);}
+  const receipt=node('details');receipt.append(node('summary','How this draft was made'));if(result.provider)receipt.append(node('p',`Draft provider: ${result.provider==='local'?'Local backup':'Groq'} · ${result.model??''}`,'compact-note'));
+  if(result.request_receipt){const usage=result.request_receipt;receipt.append(node('p',`Groq requests this action: ${usage.groq_requests}${usage.cached?' (cached draft)':''}. Local requests: ${usage.local_requests??0}`,'compact-note'),node('p','Pipeline: '+usage.pipeline,'compact-note'),node('p','Action: '+usage.action_id,'compact-note'));if(usage.provider_request_id)receipt.append(node('p','Provider request: '+usage.provider_request_id,'compact-note'));}
+  if(result.provider||result.request_receipt)researchPanel.append(receipt);
   if(researchSources.length){const details=node('details');details.append(node('summary','Research sources'));appendResearchLinks(details,researchSources);researchPanel.append(details);}
  }
  let version=0,controller=null;
