@@ -18,4 +18,4 @@ export function DemoLocationPicker({initial,onDone,onCancel}:{initial?:GeoPoint|
    <Button mode="contained" disabled={!ready||!isElminaPoint(point)} onPress={()=>{if(isElminaPoint(point))onDone(point);}}>Use this location</Button><Button onPress={onCancel}>Cancel</Button>
   </View></SafeAreaView></Modal>;
 }
-const styles=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},heading:{paddingHorizontal:22,paddingTop:16,paddingBottom:14,gap:4},lead:{fontSize:17,lineHeight:25,color:colors.text},hint:{color:colors.muted,fontSize:15,lineHeight:22},map:{flex:1,minHeight:200},footer:{paddingHorizontal:22,paddingTop:12,paddingBottom:24,gap:12},error:{color:'#943A31',fontSize:16,lineHeight:24}});
+const styles=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},heading:{paddingHorizontal:22,paddingTop:16,paddingBottom:14,gap:4},lead:{marginTop:8,fontSize:17,lineHeight:25,color:colors.text},hint:{color:colors.muted,fontSize:15,lineHeight:22},map:{flex:1,minHeight:200},footer:{paddingHorizontal:22,paddingTop:12,paddingBottom:24,gap:12},error:{color:'#943A31',fontSize:16,lineHeight:24}});

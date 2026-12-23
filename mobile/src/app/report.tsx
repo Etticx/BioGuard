@@ -27,11 +27,11 @@ export default function ReportScreen(){const {photo,result,reset}=useScan();cons
 
  if(id&&!session)return <ScreenShell><TeamSignIn/></ScreenShell>;
 
- if(id&&(!draft||draft.owner!==session?.user.id))return <ScreenShell><Text>{error||'Opening draft…'}</Text></ScreenShell>;
+ if(id&&(!draft||draft.owner!==session?.user.id))return <ScreenShell title="Report sighting" onBack={()=>router.replace('/drafts')}><Text style={{fontSize:16,lineHeight:24}}>{error||'Opening draft…'}</Text></ScreenShell>;
 
  if(!id&&!photo)return <Redirect href="/"/>;
 
- return <ScreenShell><ReportForm key={(id??photo!.uri)+':'+(session?.user.id??'signed-out')} uri={draft?.uris[0]??photo!.uri} prediction={draft?(draft.prediction??null):result} initial={draft??undefined} onCancel={()=>{if(router.canGoBack())router.back();else router.replace('/');}} onDone={()=>{reset();router.replace('/team');}}/></ScreenShell>;
+ return <ReportForm key={(id??photo!.uri)+':'+(session?.user.id??'signed-out')} uri={draft?.uris[0]??photo!.uri} prediction={draft?(draft.prediction??null):result} initial={draft??undefined} onCancel={()=>{if(router.canGoBack())router.back();else router.replace('/');}} onDone={()=>{reset();router.replace('/team');}}/>;
 
 }
 

@@ -15,7 +15,7 @@ export function ReportSent({ reference, onView }: { reference: string; onView: (
       <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>Report sent</Text></View>
     <Panel style={styles.reference}><Text style={styles.label}>Reference number</Text><Text selectable style={styles.number}>{reference}</Text></Panel>
     <Panel title="What happens next">{nextSteps.map((step, index) => <View key={step} style={styles.step}>
-      <Text style={styles.text}>{index + 1}.</Text><Text style={[styles.text, styles.stepText]}>{step}</Text></View>)}</Panel>
+      <Text style={[styles.text, styles.stepNumber]}>{index + 1}.</Text><Text style={[styles.text, styles.stepText]}>{step}</Text></View>)}</Panel>
     <Button mode="contained" onPress={onView}>View my sightings</Button>
   </View></ScreenShell>;
 }
@@ -45,4 +45,5 @@ const styles = StyleSheet.create({
   step: { flexDirection: 'row', gap: 8 },
   text: { fontSize: 16, lineHeight: 24, color: colors.text },
   stepText: { flex: 1 },
+  stepNumber: { minWidth: 18 },
 });
