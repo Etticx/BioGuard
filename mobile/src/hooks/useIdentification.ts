@@ -137,6 +137,13 @@ export function useIdentification() {
     setError(null);
   }
 
-  return { photo, result, busy, selecting, error, selectPhoto, identify, reset };
+  /** Goes back to the chosen photo. The old suggestion is dropped so it cannot be reported by mistake. */
+  function clearResult() {
+    if (activeController.current || selectionActive.current) return;
+    setResult(null);
+    setError(null);
+  }
+
+  return { photo, result, busy, selecting, error, selectPhoto, identify, clearResult, reset };
 }
 

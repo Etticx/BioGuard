@@ -37,7 +37,7 @@ test('uses an explicit server address or the Expo LAN host', () => {
 test('uncertain results label the identification and invasive status as tentative', () => {
   const result = parseIdentification({ ...valid, uncertain_identification: true });
   const presentation = resultPresentation(result);
-  assert.equal(presentation.heading, 'Not confident.');
+  assert.equal(presentation.heading, 'Not confident');
   assert.equal(presentation.matchLabel, 'Possible match');
   assert.equal(presentation.invasiveLabel, 'If confirmed: invasive');
   assert.equal(resultPresentation({ ...result, sdp_listed_invasive: false }).invasiveLabel,
@@ -47,6 +47,9 @@ test('uncertain results label the identification and invasive status as tentativ
 test('confident matches show the common name and scope invasive status to the list', () => {
   const result = parseIdentification(valid);
   assert.equal(result.common_name, 'Touch-me-not');
+  assert.equal(resultPresentation(result).heading, 'AI result');
+  assert.equal(resultPresentation(result).matchLabel, 'AI suggestion');
+  assert.equal(resultPresentation({ ...result, confidence: 0.984 }).confidence, '98%');
   assert.equal(resultPresentation(result).invasiveLabel, 'Invasive species');
   assert.equal(resultPresentation({ ...result, sdp_listed_invasive: false }).invasiveLabel,
     'Not listed as invasive');
