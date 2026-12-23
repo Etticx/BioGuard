@@ -26,7 +26,7 @@ export const theme = {
     surface: colors.surface,
     onSurface: colors.text,
     onSurfaceVariant: colors.muted,
-    outline: colors.border,
+    outline: colors.controlBorder,
     outlineVariant: colors.border,
     secondaryContainer: colors.paleGreen,
     onSecondaryContainer: colors.green,
