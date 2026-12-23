@@ -1,11 +1,29 @@
-import {useCallback,useState} from 'react';
-import {View} from 'react-native';
-import {Text} from 'react-native-paper';
-import {ElminaMap} from './ElminaMap';
-import {isElminaPoint,type GeoPoint} from '../services/elminaMap';
-const ignore=()=>{};
-export function ReportLocationMap({point}:{point:GeoPoint|null|undefined}){
- const [error,setError]=useState('');const ready=useCallback(()=>setError(''),[]);
- if(!isElminaPoint(point))return <Text>The original report has no live-map location.</Text>;
- return <View style={{gap:6}}><View style={{height:310,borderRadius:10,overflow:'hidden'}}><ElminaMap mode="view" initial={point} onPoint={ignore} onReady={ready} onError={setError}/></View>{!!error&&<Text accessibilityRole="alert">{error}</Text>}</View>;
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
+import { isElminaPoint, type GeoPoint } from '../services/elminaMap';
+import type { InspectionPlan } from '../services/reportContract';
+import { colors } from '../theme';
+import { ElminaMap } from './ElminaMap';
+import { Panel } from './Surface';
+
+const ignore = () => {};
+/** Shows the reported pin and the block to inspect. The outline is never a spread prediction. */
+export function ReportLocationMap({ point, location }: { point: GeoPoint | null | undefined; location?: InspectionPlan['location'] }) {
+  const [error, setError] = useState(''); const ready = useCallback(() => setError(''), []);
+  const blocks = location?.block_ids ?? [];
+  const note = location?.kind === 'water' ? 'The blue outline is mapped water. It does not predict spread.'
+    : location && !blocks.length ? 'No inspection block is mapped here. Look around the red pin.'
+      : 'The orange outline is the area to inspect. It does not predict spread.';
+  return <Panel title={blocks.length ? `Location: Block ${blocks.join(' / ')}` : 'Location'}>
+    {isElminaPoint(point) ? <>
+      <View style={styles.map}><ElminaMap mode="view" initial={point} onPoint={ignore} onReady={ready} onError={setError} /></View>
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : <Text style={styles.note}>{note}</Text>}
+    </> : <Text style={styles.note}>This report has no map location. Use the site and landmark above.</Text>}
+  </Panel>;
 }
+const styles = StyleSheet.create({
+  map: { height: 310, borderRadius: 12, overflow: 'hidden' },
+  note: { fontSize: 15, lineHeight: 23, color: colors.text },
+  error: { fontSize: 15, lineHeight: 23, color: '#943A31' },
+});
