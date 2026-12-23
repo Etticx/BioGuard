@@ -17,10 +17,11 @@ test('older and invalid locations never receive an invented centre pin',()=>{
  const {context,container}=setup();context.drawLocation(container,{site:'Synthetic',landmark:'Path',demo_pin:pin});assert.equal(flatten(container).some(e=>e.className==='report-location-pin'),false);
  }
 });
-test('location section is inserted after report facts and before review decisions',()=>{
+test('the location and inspection guidance stay on every report beside the review decision',()=>{
  const detail=source.slice(source.indexOf('function drawDetail('),source.indexOf('function appendResearchLinks('));
- assert.ok(detail.indexOf('drawLocation(detail,report)')>detail.indexOf('detail.append(facts)'));
- assert.ok(detail.indexOf('drawLocation(detail,report)')<detail.indexOf('drawReview(detail,report)'));
+ const review=detail.indexOf('drawReview(detail,report)'),site=detail.indexOf('detail.append(site)');
+ assert.ok(detail.includes('drawLocation(site,report)'));assert.ok(detail.includes('loadInspectionGuidance(report,inspectionHost)'));
+ assert.ok(review>detail.indexOf('about.append(facts)'));assert.ok(site>review);
 });
 test('management and phone use the identical version of the supplied map',()=>{
  assert.deepEqual(fs.readFileSync(path.join(__dirname,'../elmina-city-centre-demo.png')),fs.readFileSync(path.join(__dirname,'../../mobile/assets/elmina-city-centre-demo.png')));

@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '../theme';
 
-type Name = 'leaf' | 'camera' | 'gallery' | 'arrow' | 'info' | 'back' | 'settings' | 'drafts' | 'updates' | 'refresh';
+type Name = 'leaf' | 'camera' | 'gallery' | 'arrow' | 'info' | 'back' | 'settings' | 'drafts' | 'updates' | 'refresh' | 'calendar' | 'pin' | 'check' | 'lock';
 
 export function Glyph({ name, size = 22, color = colors.green }: {
   name: Name; size?: number; color?: string;
@@ -30,6 +30,10 @@ export function Glyph({ name, size = 22, color = colors.green }: {
       {name === 'drafts' && <><Rect x="5" y="3" width="14" height="18" rx="2"/><Path d="M9 8h6M9 12h6M9 16h4"/></>}
       {name === 'updates' && <><Path d="M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4ZM10 21h4M12 3V2"/></>}
       {name === 'refresh' && <><Path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></>}
+      {name === 'calendar' && <><Rect x="4" y="5.5" width="16" height="14.5" rx="2"/><Path d="M4 10h16M8 3.5v4M16 3.5v4"/></>}
+      {name === 'pin' && <><Path d="M12 21c-4-5-6.5-8-6.5-11.5a6.5 6.5 0 1 1 13 0C18.5 13 16 16 12 21Z"/><Circle cx="12" cy="9.5" r="2.3"/></>}
+      {name === 'check' && <Path d="m5 12.5 4.5 4.5L19 7.5"/>}
+      {name === 'lock' && <><Rect x="5" y="11" width="14" height="9" rx="2"/><Path d="M8 11V8a4 4 0 0 1 8 0v3"/></>}
       {name === 'info'  && <>
         <Circle cx="12" cy="12" r="9" />
         <Path d="M12 11v5M12 7.5v.1" />

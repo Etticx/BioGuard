@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Button, Text, TextInput } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { useTeamSession } from '../hooks/useTeamSession';
 
+import { ActionButton as Button } from './ActionButton';
 import { PasswordChange } from './PasswordChange';
+import { TextField } from './TextField';
 
 import { base, signIn } from '../services/reports';
 
@@ -48,15 +50,15 @@ export function TeamSignIn() {
 
   return <View style={styles.body}>
 
-    <Text accessibilityRole="header" style={styles.title}>Sign in.</Text>
+    <View style={styles.intro}><Text accessibilityRole="header" style={styles.title}>Sign in to BioGuard</Text>
 
-    <Text style={styles.hint}>Your account opens your workspace.</Text>
+      <Text style={styles.hint}>Report and track invasive plant sightings.</Text></View>
 
-    <TextInput mode="outlined" label="Username" accessibilityLabel="Username" value={username} onChangeText={setUsername}
+    <TextField label="Username" value={username} onChangeText={setUsername}
 
       autoCapitalize="none" autoCorrect={false} autoComplete="username" disabled={busy} />
 
-    <TextInput mode="outlined" label="Password" accessibilityLabel="Password" value={password} onChangeText={setPassword}
+    <TextField label="Password" value={password} onChangeText={setPassword}
 
       secureTextEntry autoComplete="current-password" disabled={busy} onSubmitEditing={() => { void submit(); }} />
 
@@ -64,13 +66,12 @@ export function TeamSignIn() {
 
     <Button mode="contained" disabled={busy || !username.trim() || !password} loading={busy}
 
-      contentStyle={styles.button} onPress={() => { void submit(); }}>Sign in</Button>
+      onPress={() => { void submit(); }}>Sign in</Button>
 
   </View>;
 
 }
 
-const styles = StyleSheet.create({body:{gap:16},title:{fontSize:26,lineHeight:34,fontWeight:'600',color:colors.text},
+const styles = StyleSheet.create({body:{gap:18},intro:{gap:8,paddingTop:28},title:{fontSize:28,lineHeight:36,fontWeight:'700',color:colors.text,letterSpacing:-0.4},
 
-  hint:{fontSize:15,lineHeight:23,color:colors.muted},error:{color:'#943A31',lineHeight:22},button:{minHeight:52}});
-
+  hint:{fontSize:16,lineHeight:24,color:colors.muted},error:{color:'#943A31',fontSize:16,lineHeight:24}});

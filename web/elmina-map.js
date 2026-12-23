@@ -45,8 +45,8 @@
      const water=selected.kind==='water';
      const overlay=L.geoJSON({type:'FeatureCollection',features:selected.features},{interactive:false,style:{color:water?'#1679ac':'#ad5400',weight:3,fillColor:water?'#48aadd':'#ffaf42',fillOpacity:0.18}}).addTo(map);
      const ids=selected.features.map(f=>f.properties.block_id||f.properties.name||'Mapped water').join(' / ');
-     label.textContent=water?'Mapped water: '+ids+' — no land block selected.':selected.kind==='boundary'?'Pin on block boundary: '+ids+'.':'Reported location block: '+ids+'.';
-     const note=document.createElement('small');note.textContent=water?'Water outline is community mapped.':'Prototype inspection area; not a spread prediction.';label.appendChild(note);
+     label.textContent=water?'Mapped water: '+ids+' — no land block selected.':selected.kind==='boundary'?'On the edge of blocks '+ids:'Block '+ids;
+     if(water){const note=document.createElement('small');note.textContent='Water outline is community mapped.';label.appendChild(note);}
      const box=overlay.getBounds();if(box.isValid())map.fitBounds(box,{padding:[28,55],maxZoom:config.initial_zoom,animate:false});
     }
    }catch{label.textContent='Inspection blocks unavailable. The reported pin is still shown.';}

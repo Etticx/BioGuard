@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Platform, StyleSheet, View, type ScrollView } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Glyph } from '../components/Glyph';
 import { PlantSketch } from '../components/PlantSketch';
 import { PlantResult } from '../components/PlantResult';
@@ -19,7 +18,7 @@ import { AccountActions } from '../components/AccountActions';
 export default function IdentifyScreen() {
   const {session,endSession}=useTeamSession();
   const privateBeta=process.env.EXPO_PUBLIC_PRIVATE_BETA==='1';
-  const { photo, result, busy, selecting, error, selectPhoto, identify, reset } = useScan();
+  const { photo, result, busy, selecting, error, selectPhoto, identify, clearResult, reset } = useScan();
   const [fade] = useState(() => new Animated.Value(1));
   const scroll = useRef<ScrollView>(null);
   const disabled = busy || selecting;
@@ -35,125 +34,78 @@ export default function IdentifyScreen() {
     return () => { cancelled = true; fade.stopAnimation(); };
   }, [photo, result, fade]);
 
-  if(privateBeta&&(!session||session.user.must_change_password))return <ScreenShell><View style={{gap:18}}><Text variant="labelLarge">BioGuard · Private beta</Text><TeamSignIn/><Button onPress={()=>router.push('/beta-information')}>About this test</Button></View></ScreenShell>;
+  if(privateBeta&&(!session||session.user.must_change_password))return <ScreenShell><View style={{gap:16}}><TeamSignIn/><Button mode="text" labelStyle={{textDecorationLine:'underline'}} onPress={()=>router.push('/beta-information')}>About this beta</Button></View></ScreenShell>;
 
   if(session?.user.role==='ecology')return <ScreenShell><TeamReports onBack={()=>router.replace('/')} home/></ScreenShell>;
 
+  const heading = result ? resultPresentation(result).heading : photo ? 'Check your photo' : 'Identify a plant';
   return (
-    <SafeAreaView style={styles.screen}>
-      <ScrollView ref={scroll} contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
-          <View style={styles.brand} accessibilityLabel="BioGuard">
-            <View style={styles.mark}><Glyph name="leaf" size={23} /></View>
-            <Text style={styles.brandName}>BioGuard</Text>
-          </View>
-          <View style={styles.navigation}>
-            <Button mode="contained-tonal" disabled={disabled} onPress={() => router.push('/team')}>My sightings</Button>
-            {session && <AccountActions disabled={disabled} />}
-          </View>
-          <Animated.View style={[styles.body, { opacity: fade }]}>
-            {!photo ? <>
-              <View style={styles.intro}>
-                <Text accessibilityRole="header" style={styles.title}>Identify a plant.</Text>
-                <Text style={styles.subtitle}>Choose a clear plant photo.</Text>
-              </View>
-              <View style={styles.illustration}><PlantSketch /></View>
-            </> : <>
-              <View style={styles.intro}>
-                <Text accessibilityRole="header" style={styles.title}>
-                  {result ? resultPresentation(result).heading : 'Ready for a closer look?'}
-                </Text>
-                {!result && <Text style={styles.subtitle}>Keep the leaves clearly in view.</Text>}
-              </View>
-              <View style={[styles.photoFrame, result && styles.resultPhoto]}>
-                <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="contain"
-                  accessibilityLabel="Selected plant photo" />
-              </View>
-              {result && <PlantResult result={result} />}
-            </>}
-            <View style={styles.actions}>
-              {error && <View style={styles.error} accessibilityLiveRegion="assertive">
-                <Glyph name="info" size={18} color="#943A31" />
-                <Text style={styles.errorText}>{error}</Text>
-              </View>}
-              {!photo ? <>
-                <Button mode="contained" onPress={() => { void selectPhoto('camera'); }}
-                  icon={({ color, size }) => <Glyph name="camera" color={color} size={size} />}
-                  disabled={disabled} style={styles.button} contentStyle={styles.buttonContent}
-                  labelStyle={styles.buttonLabel} accessibilityLabel="Take a plant photo">
-                  Take photo
-                </Button>
-                <Button mode="outlined" onPress={() => { void selectPhoto('gallery'); }}
-                  icon={({ color, size }) => <Glyph name="gallery" color={color} size={size} />}
-                  disabled={disabled} style={[styles.button, styles.secondary]}
-                  contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel}
-                  accessibilityLabel="Choose a plant photo from the gallery">
-                  Choose photo
-                </Button>
-                {selecting && <ActivityIndicator size="small" style={styles.selectionSpinner} />}
-              </> : result ? <>
-                <Button mode="contained" onPress={() => router.push('/report')} style={styles.button}
-                  contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel}>Report sighting</Button>
-                <Button mode="outlined" onPress={reset} style={styles.button}
-                  contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel}>Try another photo</Button>
-              </> : <>
-                <Button mode="contained" onPress={() => { void identify(session??undefined,()=>{if(session)endSession(session);}); }}
-                  loading={busy} disabled={disabled}
-                  icon={busy ? undefined : ({ color, size }) =>
-                    <Glyph name="arrow" color={color} size={size} />}
-                  style={styles.button} contentStyle={styles.buttonContent}
-                  labelStyle={styles.buttonLabel}
-                  accessibilityLabel={busy ? 'Identifying plant' : 'Identify plant'}
-                  accessibilityState={{ busy }}>
-                  {busy ? 'Identifying…' : 'Identify'}
-                </Button>
-                <Button mode="outlined" disabled={disabled} onPress={() => router.push('/report')}>Report without identification</Button>
-                <Button mode="text" onPress={reset} disabled={disabled}
-                  contentStyle={styles.buttonContent} labelStyle={styles.buttonLabel}>
-                  Change photo
-                </Button>
-              </>}
-              {!photo && <Text style={styles.footer}>9 supported species</Text>}
-            </View>
-          </Animated.View>
+    <ScreenShell scrollRef={scroll} title={result ? heading : undefined} onBack={result ? clearResult : undefined}
+      right={<>
+        <Button compact disabled={disabled} contentStyle={styles.headerButton} labelStyle={styles.headerLabel}
+          onPress={() => router.push('/team')}>My sightings</Button>
+        <AccountActions disabled={disabled} />
+      </>}>
+      <Animated.View style={{ opacity: fade }}>
+        {!result && <View style={styles.intro}>
+          <Text accessibilityRole="header" style={styles.title}>{heading}</Text>
+          <Text style={styles.subtitle}>{photo ? 'Make sure the leaves are clear and in focus.' : 'Take or choose a clear photo of one plant.'}</Text>
+        </View>}
+        {!photo ? <View style={styles.illustration}><PlantSketch /></View>
+          : result ? <>
+            <Image source={{ uri: photo.uri }} style={styles.resultPhoto} resizeMode="cover" accessibilityLabel="Selected plant photo" />
+            <PlantResult result={result} />
+          </> : <View style={styles.photoFrame}>
+            <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="contain" accessibilityLabel="Selected plant photo" />
+          </View>}
+        <View style={styles.actions}>
+          {error && <View style={styles.error} accessibilityLiveRegion="assertive">
+            <Glyph name="info" size={20} color="#943A31" />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>}
+          {!photo ? <>
+            <Button mode="contained" onPress={() => { void selectPhoto('camera'); }} disabled={disabled}
+              icon={({ color, size }) => <Glyph name="camera" color={color} size={size} />}>Take photo</Button>
+            <Button onPress={() => { void selectPhoto('gallery'); }} disabled={disabled}
+              icon={({ color, size }) => <Glyph name="gallery" color={color} size={size} />}>Choose photo</Button>
+            {selecting && <ActivityIndicator size="small" style={styles.selectionSpinner} />}
+            <Text style={styles.footer}>Works best with {KNOWN_SPECIES} known species</Text>
+          </> : result ? <>
+            <Button mode="contained" onPress={() => router.push('/report')}>Report sighting</Button>
+            <Button onPress={reset}>Try another photo</Button>
+          </> : <>
+            <Button mode="contained" onPress={() => { void identify(session??undefined,()=>{if(session)endSession(session);}); }}
+              loading={busy} disabled={disabled} accessibilityLabel={busy ? 'Identifying plant' : 'Identify plant'}
+              accessibilityState={{ busy }}>{busy ? 'Identifying…' : 'Identify plant'}</Button>
+            <Button disabled={disabled} onPress={reset}
+              icon={({ color, size }) => <Glyph name="camera" color={color} size={size} />}>Change photo</Button>
+            <Button mode="text" disabled={disabled} labelStyle={styles.link} onPress={() => router.push('/report')}>Skip AI and report</Button>
+          </>}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </Animated.View>
+    </ScreenShell>
   );
 }
 
+// Before a scan there is no server answer to read the count from. Results show the count the server sends.
+const KNOWN_SPECIES = 9;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 24 },
-  content: { flex: 1, width: '100%', maxWidth: 420, alignSelf: 'center' },
-  brand: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 20 },
-  mark: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.paleGreen,
-    alignItems: 'center', justifyContent: 'center' },
-  brandName: { fontSize: 20, fontWeight: '600', color: colors.text, letterSpacing: -0.4 },
-  body: { flex: 1 },
-  navigation: { gap: 12, marginBottom: 28 },
-  headerActions: { marginLeft: 'auto', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
-  logoutError: { color: '#943A31', lineHeight: 22, marginBottom: 16 },
-  intro: { gap: 10, marginBottom: 20 },
-  title: { fontSize: 26, lineHeight: 34, fontWeight: '600', color: colors.text, letterSpacing: -0.6 },
+  headerButton: { minHeight: 46, paddingVertical: 0 },
+  headerLabel: { marginHorizontal: 12 },
+  intro: { gap: 4, marginBottom: 20 },
+  title: { fontSize: 28, lineHeight: 36, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
   subtitle: { fontSize: 16, lineHeight: 24, color: colors.muted },
-  illustration: { minHeight: 260, height: 300, maxHeight: 340, flexGrow: 1,
-    marginBottom: 30, justifyContent: 'center' },
-  photoFrame: { width: '100%', aspectRatio: 1, borderRadius: 12, overflow: 'hidden',
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 24 },
-  resultPhoto: { aspectRatio: 1.18, marginBottom: 24 },
-  photo: { width: '100%', height: '100%' },
-  actions: { gap: 12, marginTop: 'auto', paddingTop: 6 },
-  button: { borderRadius: 12 },
-  secondary: { borderColor: colors.controlBorder, backgroundColor: colors.surface },
-  buttonContent: { minHeight: 54, paddingVertical: 3 },
-  buttonLabel: { fontSize: 16, fontWeight: '600', letterSpacing: 0 },
-  footer: { marginTop: 6, textAlign: 'center', color: colors.muted, fontSize: 14, lineHeight: 20 },
+  illustration: { height: 280, marginBottom: 24 },
+  photoFrame: { width: '100%', height: 354, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.paleGreen, marginBottom: 20 },
+  photo: { width: '100%', height: '100%', borderRadius: 8 },
+  resultPhoto: { width: '100%', height: 170, borderRadius: 12, marginBottom: 18 },
+  actions: { gap: 12 },
+  link: { textDecorationLine: 'underline' },
+  footer: { marginTop: 4, textAlign: 'center', color: colors.muted, fontSize: 15, lineHeight: 22 },
   selectionSpinner: { marginTop: 4 },
-  error: { flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#F7EBE8', padding: 12, borderRadius: 10 },
-  errorText: { flex: 1, color: '#943A31', fontSize: 14, lineHeight: 21 },
+  error: { flexDirection: 'row', alignItems: 'center', gap: 10,
+    backgroundColor: '#F7EBE8', padding: 14, borderRadius: 12 },
+  errorText: { flex: 1, color: '#943A31', fontSize: 16, lineHeight: 24 },
 });
-
-

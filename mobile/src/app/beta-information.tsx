@@ -1,5 +1,22 @@
-import { View } from 'react-native';
-import { Button, Text } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
 import { router } from 'expo-router';
 import { ScreenShell } from '../components/ScreenShell';
-export default function BetaInformation(){return <ScreenShell><View style={{gap:16}}><Text variant="headlineSmall">About this beta.</Text><Text>This is a private test of BioGuard. Management reviews sightings and assigns an ecology field team. Removal and replanting need management approval.</Text><Text>Identification photos are processed temporarily. Saving a draft keeps a copy on this device. Sending a report saves photos, staff details, location, notes and model suggestions for authorized staff.</Text><Text>New sighting reports require a manually placed map pin near Elmina Lakeside Mall. The pin saves real coordinates; your phone location is not requested. Map tiles require internet. Test photos are not automatically used to train the model. The model covers nine species and can be wrong, even with a high score.</Text><Text>Use test accounts and avoid photos of people or private documents. Ask the beta organizer to correct or remove submitted test data. Deleting a local draft does not delete a submitted report.</Text><Button mode="contained" onPress={()=>{if(router.canGoBack())router.back();else router.replace('/');}}>Back</Button></View></ScreenShell>;}
+import { Panel } from '../components/Surface';
+import { colors } from '../theme';
+
+const sections = [
+  { title: 'What this is', text: ['This is a private test of BioGuard. Management reviews sightings and assigns an Ecology team. Removal and replanting need approval from Management.'] },
+  { title: 'The AI can be wrong', text: ['It knows nine species only. It can be wrong, even with a high score.', 'Test photos are not automatically used to train it.'] },
+  { title: 'What is saved', text: ['Photos you identify are processed temporarily. Saving a draft keeps a copy on this device.', 'Sending a report saves photos, staff details, location, notes and AI suggestions for authorised staff.'] },
+  { title: 'Location', text: ['Each new report needs a map pin that you place near Elmina Lakeside Mall. The pin saves real coordinates. Your phone location is not requested.', 'The map needs internet.'] },
+  { title: 'Please take care', text: ['Use test accounts. Avoid photos of people or private documents.', 'Ask the beta organiser to correct or remove test data you sent. Deleting a draft on this device does not delete a report you sent.'] },
+];
+
+export default function BetaInformation() {
+  return <ScreenShell title="About this beta" onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
+    <View style={styles.body}>{sections.map(section => <Panel key={section.title} title={section.title}>
+      {section.text.map(text => <Text key={text} style={styles.text}>{text}</Text>)}</Panel>)}</View>
+  </ScreenShell>;
+}
+const styles = StyleSheet.create({ body: { gap: 16 }, text: { fontSize: 16, lineHeight: 24, color: colors.text } });

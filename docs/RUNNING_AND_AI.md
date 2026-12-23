@@ -6,7 +6,7 @@ For first-time setup and updates, start with [README.md](../README.md). These no
 
 - Put only your Groq API key in `backend/data/groq-api-key.txt` (ignored by Git), or set backend `GROQ_API_KEY`. Never put it in the mobile app.
 - Restart the backend after code updates, then refresh management with Ctrl + F5.
-- Confirm the classified species. Correct identification is available if needed. BioGuard downloads selected official botanical profiles itself and caches readable pages for six hours. Then one plain Groq request returns removal, a proposed replacement species, replanting and the handover note together. Groq browser tools are disabled. Edit the draft before Save decision.
+- Confirm the classified species. **Change plant name** is available if needed. BioGuard downloads selected official botanical profiles itself and caches readable pages for six hours. Then one plain Groq request returns removal, a proposed replacement species, replanting and the handover note together. Groq browser tools are disabled. Edit the draft before Save decision.
 - The replacement is a proposal for management approval. Site conditions still need checking. Sources come from the reference pages BioGuard actually retrieved, not invented links. The reference pool covers two herbaceous options and one woody option; these are provisional choices, not an exhaustive search for the best plant. If the response is incomplete or unsupported, BioGuard shows an error without making another request.
 - Default model: `openai/gpt-oss-120b`; optional `GROQ_MODEL` must support strict structured outputs. There is no formatter request or automatic Groq retry. If Groq fails and the local backup is configured, BioGuard automatically tries Qwen once.
 - Same report revision and confirmed species: reuse the draft for 15 minutes with zero extra Groq requests. A new revision or corrected species is a new draft.
@@ -25,7 +25,7 @@ For first-time setup and updates, start with [README.md](../README.md). These no
 
 ## Elmina live map
 
-- New reports require **Pin plant location** on the OpenStreetMap map near Elmina Lakeside Mall. Drag the map beneath the red pin, scroll/pinch to zoom, then tap **Done**. No device GPS permission is requested.
+- New reports require **Pin plant location** on the OpenStreetMap map near Elmina Lakeside Mall. Drag the map beneath the red pin, scroll/pinch to zoom, then tap **Use this location**. No device GPS permission is requested.
 - The approximate pilot rectangle is 3.17790–3.18343 latitude and 101.50485–101.51333 longitude. Centre: 3.180661, 101.509091. It is a prototype boundary, not a surveyed SDP property boundary.
 - Reports save real latitude/longitude with map version `elmina-lakeside-v1`. The server rejects new live-map reports outside the boundary. Management shows the same map and saved point.
 - Internet and a reachable backend are required. Map tiles load directly from OpenStreetMap with visible attribution and normal browser caching; no offline tile downloads or background prefetch are provided. Leaflet 1.9.4 is bundled locally under `web/vendor/leaflet/` with its licence.

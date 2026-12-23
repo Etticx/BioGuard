@@ -1,29 +1,34 @@
-import { ActionButton as Button } from './ActionButton';
 import { useEffect, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
-import { Chip, Text, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
 import { router } from 'expo-router';
 import { useIdentification } from '../hooks/useIdentification';
 import { useTeamSession } from '../hooks/useTeamSession';
+import { displayDate } from '../services/displayDate';
+import { recoverVisitDraft, requiresVisitReview, visitStage } from '../services/draftRecovery';
+import { listDrafts, openDraft, releaseDraft, saveDraft } from '../services/draftStore';
+import type { Draft } from '../services/draftTypes';
+import { isElminaPoint, type GeoPoint } from '../services/elminaMap';
+import { sendDraft } from '../services/outbox';
 import { today, workNames, type Completion, type FieldReport, type WorkItem } from '../services/reportContract';
 import { progressWork, SessionExpired } from '../services/reports';
-import { listDrafts, openDraft, releaseDraft, saveDraft } from '../services/draftStore';
-import { sendDraft } from '../services/outbox';
-import type { Draft } from '../services/draftTypes';
-import { recoverVisitDraft, requiresVisitReview, visitStage } from '../services/draftRecovery';
-import { CheckField } from './CheckField';
-import { colors } from '../theme';
 import { packVisitPhotos, visitPhotos } from '../services/visitPhotos';
-import {InspectionResultForm} from './InspectionResultForm';
-import {DemoLocationPicker} from './DemoLocationPicker';
-import type {GeoPoint} from '../services/elminaMap';
-import {ReportLocationMap} from './ReportLocationMap';
-import {isElminaPoint} from '../services/elminaMap';
+import { malaysiaDay, missingEvidence, needsInspection } from '../services/workVisit';
+import { colors } from '../theme';
+import { ActionButton as Button } from './ActionButton';
+import { CheckField } from './CheckField';
+import { DateField } from './DateField';
+import { FollowupQuestions } from './FollowupQuestions';
+import { Glyph } from './Glyph';
+import { InspectionResultForm } from './InspectionResultForm';
+import { EarlierRestoration, Fact, HistoryCard, InstructionsCard, JobSummary, PreviousEvidence, SpeciesCard, StepStrip, TaskCard } from './JobCards';
+import { RadioOptions } from './RadioOptions';
+import { ReportLocationMap } from './ReportLocationMap';
+import { Notice, Panel, StatusChip } from './Surface';
+import { BeforeSending, FormField, PhotoSlot, VisitMessageView, type VisitMessage } from './VisitFields';
 
-function malaysiaDay(){return new Date(Date.now()+8*60*60*1000).toISOString().slice(0,10);}
-function InspectionChoices({label,options,value,onChange}:{label:string;options:[string,string][];value:string|null|undefined;onChange:(value:string)=>void}){
- return <View style={{gap:8}}><Text style={{fontWeight:'600'}}>{label}</Text>{options.map(([key,title])=><Button key={key} mode={value===key?'contained':'outlined'} accessibilityLabel={title} accessibilityState={{selected:value===key}} onPress={()=>onChange(key)} style={{borderWidth:1,borderColor:value===key?'#245B45':colors.controlBorder}}>{title}{value===key?' (Selected)':''}</Button>)}</View>;
-}
+const stageNames: Record<Completion['stage'], string> = { both: 'Removal and planting done', removal: 'Removal done, planting pending', replanting: 'Finish planting', observation: 'Site visit' };
+const nextSteps = [['none', 'No further work'], ['inspection', 'Inspection'], ['removal', 'Removal'], ['replanting', 'Replanting']] as const;
 
 export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:FieldReport;onUpdate:(report:FieldReport)=>void;draftId?:string}){
  const {session,endSession}=useTeamSession();
@@ -31,11 +36,11 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
  const plantingPhoto=useIdentification();
  const selecting=photo.selecting||plantingPhoto.selecting;
  const followup=Boolean(work.followup_of);
- const [calendarDay,setCalendarDay]=useState(malaysiaDay);
+ const [calendarDay,setCalendarDay]=useState(()=>malaysiaDay());
  useEffect(()=>{const timer=setInterval(()=>setCalendarDay(malaysiaDay()),30000);return()=>clearInterval(timer);},[]);
  const dateLocked=followup&&work.due_on!==calendarDay;
  const [regrowth,setRegrowth]=useState<Completion['regrowth']>(null),[condition,setCondition]=useState<Completion['replacement_condition']>(),[other,setOther]=useState<Completion['other_invasive']>();
- const [finding,setFinding]=useState<GeoPoint|null>(null),[pinning,setPinning]=useState(false);
+ const [finding,setFinding]=useState<GeoPoint|null>(null);
  const restoration=work.work_type==='restoration';
  const removalRecorded=work.completions.some(item=>item.removal_complete&&item.removed_on);
  const initialStage=visitStage(work.work_type,restoration&&removalRecorded?'replanting':undefined);
@@ -53,7 +58,8 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
  const [suggested,setSuggested]=useState('');
  const [recommendation,setRecommendation]=useState<NonNullable<Completion['recommended_action']>>('none');
  const [removalPlan,setRemovalPlan]=useState(''),[replacementPlan,setReplacementPlan]=useState('');
- const [expanded,setExpanded]=useState(false),[problem,setProblem]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [expanded,setExpanded]=useState(false),[problem,setProblem]=useState(false),[problemNote,setProblemNote]=useState(''),[early,setEarly]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState<VisitMessage>(null);
+ const setError=(text:string)=>setMessage(text?{text}:null);
  const pending=useRef(false);
  const mine=session?.user.role==='ecology'&&session.user.team_id===work.team_id;
  const legacy=Boolean(work.legacy)||!['restoration','inspection','removal','replanting'].includes(work.work_type);
@@ -69,18 +75,23 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
    const d=loaded.details as Completion;setRestored(loaded);setRequestKey(loaded.id);setStage(visitStage(work.work_type,d.stage));
    setObserved(d.observed_on);setRemoved(d.removed_on??today());setPlanted(d.planted_on??today());setQuantity(d.quantity?.toString()??'');setNotes(d.notes);setConfirmed(d.removal_complete);setPendingReason(d.planting_pending_reason??'');
    setRegrowth(d.regrowth);setCondition(d.replacement_condition);setOther(d.other_invasive);setFinding(d.finding_latitude!=null&&d.finding_longitude!=null?{latitude:d.finding_latitude,longitude:d.finding_longitude}:null);setSuggested(d.suggested_species??'');setRecommendation(d.recommended_action??'none');setRemovalPlan(d.removal_recommendation??'');setReplacementPlan(d.replacement_recommendation??'');
-  }).catch(()=>{if(alive)setError('Could not open saved evidence. Reopen this job to retry.');});
+  }).catch(()=>{if(alive)setMessage({text:'Could not open saved evidence. Reopen this job to retry.'});});
   return()=>{alive=false;if(loaded)releaseDraft(loaded);};
  },[session,mine,work.id,work.report_id,work.revision,work.work_type,workKey,initialStage,draftId]);
  if(!session)return null;
  const ended=['verified','cancelled'].includes(work.status);
- if(ended&&!expanded)return <View style={{padding:16,gap:8,borderRadius:12,backgroundColor:colors.paleGreen}}><Text variant="titleMedium">{workNames[work.work_type]??work.work_type} · {work.status}</Text><Text>{work.team_name} · {work.due_on}</Text>{work.verification&&<Text>{work.verification.notes}</Text>}<Button onPress={()=>setExpanded(true)}>View earlier job</Button></View>;
+ const name=work.followup_of?'Follow-up inspection':workNames[work.work_type]??work.work_type.replaceAll('_',' ');
+ if(ended&&!expanded)return <Panel title={name}>
+  <StatusChip tone={work.status==='verified'?'green':'neutral'}>{work.status==='verified'?'Approved':'Cancelled'}</StatusChip>
+  {!!work.due_on&&<Text style={styles.text}>Due {displayDate(work.due_on)}</Text>}
+  {!!work.verification&&<Text style={styles.text}>Management: {work.verification.notes}</Text>}
+  <Button onPress={()=>setExpanded(true)}>View earlier job</Button>
+ </Panel>;
  const savedPhotos=visitPhotos(restored);
  const removalUri=photo.photo?.uri??savedPhotos.removal;
  const plantingUri=plantingPhoto.photo?.uri??savedPhotos.planting;
  const visitUri=photo.photo?.uri??savedPhotos.visit;
  const uri=stage==='replanting'?plantingUri:stage==='observation'?visitUri:removalUri;
- const primaryPhoto=stage==='replanting'?plantingPhoto:photo;
  const photos=packVisitPhotos({...savedPhotos,...(stage==='observation'?{visit:visitUri,...(followup&&other==='yes'?{planting:plantingUri}:{})}:{removal:removalUri,planting:plantingUri})});
  const details:Completion={revision:work.revision,request_key:requestKey,stage,observed_on:followup?(work.due_on??observed):observed,notes:notes.trim(),removal_complete:['removal','both'].includes(stage)&&confirmed,removed_on:['removal','both'].includes(stage)?removed:null,planted_on:['replanting','both'].includes(stage)?planted:null,planted_species:['replanting','both'].includes(stage)?work.replacement_species:'',quantity:['replanting','both'].includes(stage)?Number(quantity):null,...(restoration?{planting_pending_reason:stage==='removal'?pendingReason.trim():''}:{}),
   ...(followup?{regrowth,replacement_condition:condition,other_invasive:other,...(other==='yes'&&finding?{finding_latitude:finding.latitude,finding_longitude:finding.longitude}:{})}:{}),
@@ -94,7 +105,7 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
  async function run(action:'accept'|'blocked'|'send'|'save'){
   if(!session||pending.current||selecting)return;
   if(followup&&work.due_on!==malaysiaDay()){setError('This inspection can only be updated on its scheduled date. Ask management to reschedule a missed visit.');return;}
-  if(action==='blocked'&&!notes.trim()){setError('Describe the problem first.');return;}
+  if(action==='blocked'&&!problemNote.trim()){setError('Describe the problem first.');return;}
   if(action==='send'&&followup&&(!regrowth||!condition||!other||(other==='yes'&&(!finding||!plantingUri)))){setError('Complete all inspection findings and add a plant photo and pin when other suspected plants are found.');return;}
   if(action==='send'&&work.work_type==='inspection'&&!followup&&(!suggested.trim()||(recommendation==='removal'&&!removalPlan.trim())||(recommendation==='replanting'&&!replacementPlan.trim()))){setError('Add the inspected species and the recommended plan.');return;}
   if(action==='send'&&restoration&&stage==='removal'&&!pendingReason.trim()){setError('Explain why replanting is pending.');return;}
@@ -102,76 +113,135 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
   try{
    if(action==='send'||action==='save'){
     await persist(action==='send'?'queued':'saved');
-    if(action==='save'){setError('Evidence draft saved.');return;}
+    if(action==='save'){setMessage({text:'Evidence draft saved.',good:true});return;}
     try{const result=await sendDraft(session,requestKey);photo.reset();plantingPhoto.reset();onUpdate(result);}catch(e){setQueued(true);throw e;}
    }else{
     if(uri&&action!=='accept')await persist('saved');
-    onUpdate(await progressWork(session,work,action,notes.trim()));
+    onUpdate(await progressWork(session,work,action,action==='blocked'?problemNote.trim():notes.trim()));
    }
   }catch(e){if(e instanceof SessionExpired)endSession(session);setError(e instanceof Error?e.message:'Could not update this job.');}
   finally{pending.current=false;setBusy(false);}
  }
- return <View style={{padding:16,gap:12,borderRadius:12,backgroundColor:colors.paleGreen}}>
-  <Text variant="titleMedium">{followup?'Follow-up inspection - '+work.confirmed_species:workNames[work.work_type]??work.work_type}</Text>
-  <Text>{work.team_name} · {work.status.replaceAll('_',' ')}</Text>
-  <Text>{work.due_on?'Due '+work.due_on:'Ask management for a visit date'}{work.overdue?' · Overdue':''}{work.priority==='high'?' · High priority':''}</Text>
-  <Text>{work.notes}</Text>
-  <Text variant="titleMedium">Plant location</Text>
-  <ReportLocationMap point={isElminaPoint(work.inspection?.point)?work.inspection.point:report.location_mode==='osm'&&isElminaPoint(report)?report:null}/>
-  {work.inspection&&!followup&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
-  {followup&&work.restoration_snapshot&&<><Text>Previous restoration: {work.restoration_snapshot.planted_on} - {work.restoration_snapshot.quantity} - {work.restoration_snapshot.planted_species}</Text><Text>Linked restoration: {work.followup_of}</Text><Text>The original report photos and earlier job evidence remain available above and below.</Text></>}
-  {!!work.confirmed_species&&<Text>Approved species: {work.confirmed_species}</Text>}
-  {!!work.removal_instructions&&<><Text variant="labelLarge">Removal instructions</Text><Text>{work.removal_instructions}</Text></>}
-  {!!work.replacement_species&&<><Text variant="labelLarge">Replacement: {work.replacement_species}</Text><Text>{work.replanting_instructions}</Text></>}
-  {work.verification&&<Text>Management: {work.verification.notes}</Text>}
-  {work.completions.map((item,index)=><View key={index} style={{gap:4,borderTopWidth:1,borderTopColor:colors.border,paddingTop:10}}>
-   <Text variant="labelLarge">Evidence {index+1} · {item.stage}</Text><Text>{item.notes}</Text>
-   {!!item.suggested_species&&<Text>Inspected species: {item.suggested_species}</Text>}
-   {!!item.recommended_action&&<Text>Recommended action: {item.recommended_action}</Text>}
-   {!!item.removal_recommendation&&<Text>{item.removal_recommendation}</Text>}{!!item.replacement_recommendation&&<Text>{item.replacement_recommendation}</Text>}
-   {item.removed_on&&<Text>Removed: {item.removed_on}</Text>}{item.planted_on&&<Text>Planted: {item.planted_on} · {item.quantity} × {item.planted_species}</Text>}
-   {!!item.planting_pending_reason&&<Text>Replanting pending: {item.planting_pending_reason}</Text>}{item.replacement_condition&&<Text>Replacement planting: {item.replacement_condition}</Text>}{item.other_invasive&&<Text>Other suspected plants: {item.other_invasive}</Text>}{item.regrowth&&<Text>Regrowth: {item.regrowth}</Text>}{item.checked_count!=null&&<Text>Surviving: {item.surviving_count}/{item.checked_count}</Text>}
-   <Text>{item.submitted_by} · {item.observed_on}</Text>
-  </View>)}
-  {(legacy||work.requires_reassignment)&&!ended&&<Text>This earlier assignment is read-only. Management needs to assign an ecology job.</Text>}
-  {restored&&!editable&&<><Text variant="titleMedium">Saved evidence draft</Text><Text>{(restored.details as Completion).notes}</Text><Text>Visited on: {(restored.details as Completion).observed_on}</Text>{restored.uris[0]&&<Image source={{uri:restored.uris[0]}} resizeMode="contain" style={{width:'100%',height:180}} accessibilityLabel="Saved evidence preview"/>}<Text>Your local draft has been kept.</Text></>}
-  {ready&&!dateLocked&&work.status==='assigned'&&<Button mode="contained" loading={busy} disabled={busy||loading||selecting} onPress={()=>{void run('accept');}}>Accept job</Button>}
-  {dateLocked&&!ended&&work.status!=='awaiting_verification'&&<View style={{padding:16,gap:6,borderWidth:1,borderColor:colors.controlBorder,borderRadius:12,backgroundColor:colors.surface}}><Text style={{fontWeight:'600'}}>Inspection scheduled for {work.due_on}</Text><Text>{work.due_on&&work.due_on<calendarDay?'This visit date has passed. Ask Management to reschedule before recording findings.':'Accepting the inspection and recording findings will unlock on this date.'}</Text><Text>Malaysia time. The map and previous work remain available to view.</Text></View>}
-  {editable&&!loading&&(queued?<><Text>Evidence saved for retry. Wait for the upload receipt.</Text><Button onPress={()=>router.push('/drafts')}>Open drafts & uploads</Button></>:<>
-   {restored&&(restored.details as Completion).revision!==work.revision&&<><Text accessibilityLiveRegion="polite">This job changed after the evidence was saved. Check the current instructions, photo, dates and notes.</Text>{!!(restored.details as Completion).planted_species&&<Text>Saved planting species: {(restored.details as Completion).planted_species}</Text>}<CheckField label="I reviewed this evidence against the current job instructions" checked={reviewed} onChange={setReviewed} disabled={busy}/></>}
-   <Button disabled={busy||selecting} onPress={()=>setProblem(!problem)}>{problem?'Back to evidence':'Report a problem'}</Button>
-   {problem?<><TextInput mode="outlined" label="Problem or obstacle" accessibilityLabel="Problem or obstacle" multiline value={notes} onChangeText={setNotes} maxLength={1600}/><Button disabled={busy||needsReview||selecting} mode="contained" onPress={()=>{void run('blocked');}}>Send problem to management</Button></>:<>
-    <Text variant="titleMedium">{work.work_type==='inspection'?'Inspection findings.':'Job evidence.'}</Text>
-    {work.work_type==='inspection'&&!followup&&<>
-     <TextInput mode="outlined" label="Inspected species" accessibilityLabel="Inspected species" value={suggested} onChangeText={setSuggested} maxLength={160}/>
-     <Text>Recommended next action</Text><View style={{flexDirection:'row',gap:8,flexWrap:'wrap'}}>{(['none','inspection','removal','replanting'] as const).map(value=><Chip key={value} selected={recommendation===value} onPress={()=>setRecommendation(value)}>{value==='none'?'No further work':workNames[value]}</Chip>)}</View>
-     {(recommendation==='removal'||!!removalPlan)&&<TextInput mode="outlined" label="Recommended removal plan" accessibilityLabel="Recommended removal plan" multiline maxLength={1600} value={removalPlan} onChangeText={setRemovalPlan}/>}
-     {(recommendation==='replanting'||recommendation==='removal'||!!replacementPlan)&&<TextInput mode="outlined" label="Replacement recommendation" accessibilityLabel="Replacement recommendation" multiline maxLength={1600} value={replacementPlan} onChangeText={setReplacementPlan}/>}
-     <Text>Management approves the next plan before work begins.</Text>
+
+ const inspecting=needsInspection(work),locked=busy||selecting;
+ const showWork=editable&&(!inspecting||early||!!restored||queued);
+ const removes=['removal','both'].includes(stage),plants=['replanting','both'].includes(stage);
+ const missing=missingEvidence({stage,restoration,followup,inspection:work.work_type==='inspection',needsReview,inspectionPending:inspecting,removalPhoto:removalUri,plantingPhoto:plantingUri,visitPhoto:visitUri,notes,pendingReason,confirmed,quantity,regrowth,condition,other,pinned:!!finding,species:suggested,recommendation,removalPlan,replacementPlan});
+ const saved=restored?.details as Completion|undefined;
+ const plantingStep=removes?2:1,visitStep=followup?5:restoration&&stage==='removal'?3:[removes,plants,work.work_type==='inspection'].filter(Boolean).length+1;
+ const point=isElminaPoint(work.inspection?.point)?work.inspection.point:report.location_mode==='osm'&&isElminaPoint(report)?report:null;
+ const showMessage=<VisitMessageView message={message}/>;
+
+ const problemForm=<Panel title="Report a problem">
+  <Text style={styles.text}>Tell Management what is stopping the work.</Text>
+  <FormField note label="Problem or obstacle" value={problemNote} onChange={setProblemNote} disabled={busy}/>
+  {!!notes.trim()&&!uri&&<Text style={styles.hint}>Your visit note has no photo yet, so it cannot be saved as a draft. Copy it before you send this problem.</Text>}
+  {showMessage}
+  <Button mode="contained" loading={busy} disabled={locked||needsReview} onPress={()=>{void run('blocked');}}>Send problem to Management</Button>
+  <Button disabled={locked} onPress={()=>{setProblem(false);setMessage(null);}}>Back to the job</Button>
+ </Panel>;
+
+ const visitFields=<>
+  {followup?null:<DateField label="Date visited" value={observed} onChange={setObserved} max={calendarDay} disabled={busy}/>}
+  <FormField note label="Visit note" value={notes} onChange={setNotes} disabled={busy}/>
+ </>;
+ const sitePhoto=<PhotoSlot title={followup?'4. Site photo':'Site photo'} uri={visitUri} empty="No site photo yet" preview="Removal or visit evidence preview" name="evidence photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>;
+
+ const workForm=<>
+  <Text accessibilityRole="header" style={styles.heading}>{followup?'Follow-up inspection':work.work_type==='inspection'?'Record your findings':'Record your work'}</Text>
+  {restoration&&<Panel><RadioOptions label="What did you finish?" options={(['both','removal',...(removalRecorded?['replanting'] as const:[])] as Completion['stage'][]).map(value=>[value,stageNames[value]] as const)} value={stage} onChange={setStage} disabled={busy}/></Panel>}
+  {followup&&<FollowupQuestions answers={{regrowth,condition,other,finding}} onChange={next=>{if('regrowth' in next)setRegrowth(next.regrowth);if('condition' in next)setCondition(next.condition);if('other' in next)setOther(next.other);if('finding' in next)setFinding(next.finding??null);}} photo={plantingPhoto} photoUri={plantingUri} initialPin={isElminaPoint(report)?report:null} disabled={locked}/>}
+  {work.work_type==='inspection'&&!followup&&<Panel title="1. Findings">
+   <FormField label="Inspected species" value={suggested} onChange={setSuggested} max={160} disabled={busy}/>
+   <RadioOptions label="What should happen next?" options={nextSteps} value={recommendation} onChange={setRecommendation} disabled={busy}/>
+   {(recommendation==='removal'||!!removalPlan)&&<FormField note label="Recommended removal plan" value={removalPlan} onChange={setRemovalPlan} disabled={busy}/>}
+   {(recommendation==='replanting'||recommendation==='removal'||!!replacementPlan)&&<FormField note label="Replacement recommendation" value={replacementPlan} onChange={setReplacementPlan} disabled={busy}/>}
+   <Text style={styles.hint}>Management approves the next plan before work begins.</Text>
+  </Panel>}
+  {removes&&<Panel title="1. Removal">
+   <CheckField label="Removal completed as instructed" checked={confirmed} onChange={setConfirmed} disabled={busy}/>
+   <DateField label="Date removed" value={removed} onChange={setRemoved} max={calendarDay} disabled={busy}/>
+   <PhotoSlot title="Removal photo" uri={removalUri} empty="No removal photo yet" preview="Removal or visit evidence preview" name="removal photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>
+  </Panel>}
+  {plants&&<Panel title={`${plantingStep}. Planting`}>
+   <Fact label="Approved replacement">{work.replacement_species}</Fact>
+   <DateField label="Date planted" value={planted} onChange={setPlanted} max={calendarDay} disabled={busy}/>
+   <FormField numeric label="Quantity planted" value={quantity} onChange={setQuantity} disabled={busy}/>
+   <PhotoSlot title="Planting photo" uri={plantingUri} empty="No planting photo yet" preview="Replanting evidence preview" name="replanting photo" disabled={locked} error={plantingPhoto.error} onSelect={source=>{void plantingPhoto.selectPhoto(source);}}/>
+  </Panel>}
+  {restoration&&stage==='removal'&&<Panel title="2. Planting">
+   <Text style={styles.text}>Planting stays open. Come back to this job when it is done.</Text>
+   <FormField note label="Why is planting pending?" value={pendingReason} onChange={setPendingReason} disabled={busy}/>
+  </Panel>}
+  {followup?<><Panel>{sitePhoto}</Panel><Panel title="5. What did you see?">{visitFields}</Panel></>
+   :<Panel title={`${visitStep}. Visit`}>{visitFields}{stage==='observation'&&sitePhoto}</Panel>}
+  <View style={styles.actions}>
+   <BeforeSending items={[...missing.check,...missing.required]}/>
+   {showMessage}
+   <Button mode="contained" loading={busy} disabled={locked||!!missing.required.length} onPress={()=>{void run('send');}}>Send to Management</Button>
+   <Button disabled={locked||needsReview||!uri} onPress={()=>{void run('save');}}>Save draft</Button>
+   {!uri&&<Text style={styles.hint}>Add a photo to save a draft.</Text>}
+  </View>
+ </>;
+
+ return <View style={styles.body}>
+  {ended?<Panel title={name}><Button onPress={()=>setExpanded(false)}>Hide earlier job</Button></Panel>:<>
+   {followup&&<Notice><Text style={styles.bold}>Inspection only.</Text> Do not remove plants during this visit. Management must approve any removal.</Notice>}
+   <StepStrip work={work}/>
+   <JobSummary report={report} work={work} teamId={work.team_id}/>
+  </>}
+  {followup&&!ended&&!!work.due_on&&(!dateLocked||work.status==='awaiting_verification')&&<View style={styles.row}><Glyph name="calendar"/><Text style={styles.date}>Visit date: {displayDate(work.due_on)} (Malaysia time)</Text></View>}
+  {(legacy||work.requires_reassignment)&&!ended&&<Notice>This earlier assignment is read-only. Management needs to assign an ecology job.</Notice>}
+  {!!work.verification&&<Panel title={work.status==='correction_requested'?'Management asked for changes':'Message from Management'}><Text style={styles.text}>{work.verification.notes}</Text></Panel>}
+  {work.status==='awaiting_verification'&&<Panel title="Sent to Management"><Text style={styles.text}>Management will review this evidence. You do not need to do anything now.</Text></Panel>}
+  {dateLocked&&!ended&&work.status!=='awaiting_verification'&&<Panel>
+   <View style={styles.row}><Glyph name="lock"/><Text style={styles.lock}>{work.due_on?work.due_on<calendarDay?`Visit date passed on ${displayDate(work.due_on)}`:`Opens on ${displayDate(work.due_on)}`:'No visit date yet'}</Text></View>
+   <Text style={styles.text}>{!work.due_on||work.due_on<calendarDay?'Ask Management for a new visit date before you record findings.':'You can accept and record findings from that date (Malaysia time).'} The map and earlier work are open now.</Text>
+  </Panel>}
+
+  {ready&&!dateLocked&&work.status==='assigned'&&<>
+   <SpeciesCard report={report} work={work}/><TaskCard work={work}/>{showMessage}
+   <Button mode="contained" loading={busy} disabled={locked||loading} onPress={()=>{void run('accept');}}>Accept job</Button>
+  </>}
+
+  {editable&&loading&&(message?showMessage:<ActivityIndicator color={colors.green}/>)}
+  {editable&&!loading&&<>
+   {inspecting&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
+   {queued?<Panel title="Waiting to upload"><Text style={styles.text}>Evidence saved for retry. Wait for the upload receipt.</Text>{showMessage}<Button onPress={()=>router.push('/drafts')}>Open drafts and uploads</Button></Panel>:<>
+    {!!saved&&saved.revision!==work.revision&&<Panel title="Check your saved evidence"><Text accessibilityLiveRegion="polite" style={styles.text}>This job changed after the evidence was saved. Check the current instructions, photo, dates and notes.</Text>
+     {!!saved.planted_species&&<Fact label="Saved planting species">{saved.planted_species}</Fact>}
+     <CheckField boxed label="I reviewed this evidence against the current job instructions" checked={reviewed} onChange={setReviewed} disabled={busy}/></Panel>}
+    {showWork&&!inspecting&&!followup&&<InstructionsCard work={work}/>}
+    {problem?problemForm:<>
+     {showWork&&workForm}
+     {inspecting&&!showWork&&<Text style={styles.hint}>After you send the inspection result, you can record your work here.</Text>}
+     <View style={styles.links}>
+      {inspecting&&!showWork&&<Button mode="text" onPress={()=>setEarly(true)}>Prepare a work draft now</Button>}
+      <Button mode="text" textColor={styles.problem.color} disabled={locked} onPress={()=>{setProblem(true);setMessage(null);}}>Report a problem</Button>
+     </View>
     </>}
-    {followup&&<View style={{gap:12}}>
-     <InspectionChoices label="Has the target invasive plant reappeared?" options={[["yes","Found"],["no","Not observed"],["unknown","Unable to assess"]]} value={regrowth} onChange={v=>setRegrowth(v as Completion["regrowth"])}/>
-     <InspectionChoices label="How is the replacement planting?" options={[["healthy","Healthy"],["struggling","Struggling"],["dead","Dead"],["unable","Unable to assess"]]} value={condition} onChange={v=>setCondition(v as Completion["replacement_condition"])}/>
-     <InspectionChoices label="Other suspected invasive plants nearby?" options={[["yes","Yes"],["no","No"]]} value={other} onChange={v=>setOther(v as Completion["other_invasive"])}/>
-     {other==='yes'&&<><Button onPress={()=>{void plantingPhoto.selectPhoto('camera');}}>Take additional plant photo</Button><Button onPress={()=>{void plantingPhoto.selectPhoto('gallery');}}>Choose additional plant photo</Button>{plantingUri&&<Image source={{uri:plantingUri}} style={{height:160,width:'100%'}} resizeMode="contain" accessibilityLabel="Additional suspected plant"/>}<Button onPress={()=>setPinning(true)}>{finding?'Change additional plant pin':'Pin additional plant'}</Button>{finding&&<Text>Pin: {finding.latitude.toFixed(6)}, {finding.longitude.toFixed(6)}</Text>}{pinning&&<DemoLocationPicker initial={finding??(isElminaPoint(report)?report:null)} onDone={p=>{setFinding(p);setPinning(false);}} onCancel={()=>setPinning(false)}/>}</>}
-     <Text>Add a current photo of the restored location and replacement planting. Explain any problems in the visit note. Submit for management review; this inspection does not authorise removal.</Text>
-    </View>}
-    {restoration&&<View style={{gap:8}}><Text>Record this restoration job</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{(['both','removal',...(removalRecorded?['replanting'] as const:[])] as Completion['stage'][]).map(value=><Chip key={value} selected={stage===value} onPress={()=>setStage(value)}>{value==='both'?'Both completed':value==='removal'?'Planting pending':'Finish planting'}</Chip>)}</View>{stage==='removal'&&<TextInput mode="outlined" label="Why is replanting pending?" accessibilityLabel="Why is replanting pending?" value={pendingReason} onChangeText={setPendingReason} multiline maxLength={1600}/>}</View>}
-    {['removal','both'].includes(stage)&&<><CheckField label="Removal completed as instructed" checked={confirmed} onChange={setConfirmed}/><TextInput mode="outlined" label="Removed on (YYYY-MM-DD)" accessibilityLabel="Removed on (YYYY-MM-DD)" value={removed} onChangeText={setRemoved}/></>}
-    {['replanting','both'].includes(stage)&&<><Text>Approved replacement: {work.replacement_species}</Text><TextInput mode="outlined" label="Planted on (YYYY-MM-DD)" accessibilityLabel="Planted on (YYYY-MM-DD)" value={planted} onChangeText={setPlanted}/><TextInput mode="outlined" label="Quantity planted" accessibilityLabel="Quantity planted" keyboardType="number-pad" value={quantity} onChangeText={setQuantity}/></>}
-    {followup?<Text>Inspection visit date: {work.due_on} (Malaysia time)</Text>:<TextInput mode="outlined" label="Visited on (YYYY-MM-DD)" accessibilityLabel="Visited on (YYYY-MM-DD)" value={observed} onChangeText={setObserved}/>}
-    <TextInput mode="outlined" label="Visit note" accessibilityLabel="Visit note" multiline maxLength={1600} value={notes} onChangeText={setNotes}/>
-    {uri&&<Image source={{uri}} resizeMode="contain" style={{width:'100%',height:180}} accessibilityLabel="Removal or visit evidence preview"/>}
-    <Button mode="outlined" disabled={busy||selecting} onPress={()=>{void primaryPhoto.selectPhoto('camera');}}>{restoration?(stage==='replanting'?'Take replanting photo':'Take removal photo'):'Take evidence photo'}</Button>
-    <Button mode="outlined" disabled={busy||selecting} onPress={()=>{void primaryPhoto.selectPhoto('gallery');}}>{restoration?(stage==='replanting'?'Choose replanting photo':'Choose removal photo'):(uri?'Change evidence photo':'Choose evidence photo')}</Button>
-    {restoration&&stage==='both'&&<>{plantingUri&&<Image source={{uri:plantingUri}} resizeMode="contain" style={{width:'100%',height:180}} accessibilityLabel="Replanting evidence preview"/>}<Button disabled={busy||selecting} onPress={()=>{void plantingPhoto.selectPhoto('camera');}}>Take replanting photo</Button><Button disabled={busy||selecting} onPress={()=>{void plantingPhoto.selectPhoto('gallery');}}>Choose replanting photo</Button>{!!plantingPhoto.error&&<Text>{plantingPhoto.error}</Text>}</>}
-    {!!primaryPhoto.error&&<Text>{primaryPhoto.error}</Text>}
-    <Button mode="contained" loading={busy} disabled={busy||selecting||needsReview||!uri||!notes.trim()||(restoration&&stage==='both'&&!plantingUri)} onPress={()=>{void run('send');}}>{restoration&&stage==='removal'?'Save removal progress':'Send to management'}</Button>
-    <Button disabled={busy||selecting||needsReview||!uri} onPress={()=>{void run('save');}}>Save evidence draft</Button>
    </>}
-  </>)}
-  {work.status==='awaiting_verification'&&<Text>Management will review this evidence.</Text>}
-  {ended&&<Button onPress={()=>setExpanded(false)}>Hide earlier job</Button>}
-  {!!error&&<Text accessibilityLiveRegion="polite" style={{color:'#943A31'}}>{error}</Text>}
+  </>}
+  {!!saved&&!editable&&<Panel title="Saved evidence draft"><Text style={styles.text}>{saved.notes}</Text><Text style={styles.text}>Date visited: {displayDate(saved.observed_on)}</Text>{!!restored?.uris[0]&&<Image source={{uri:restored.uris[0]}} resizeMode="contain" style={styles.photo} accessibilityLabel="Saved evidence preview"/>}<Text style={styles.hint}>Your local draft has been kept.</Text></Panel>}
+
+  <ReportLocationMap point={point} location={work.inspection?.location}/>
+  {!!work.inspection&&!followup&&!(editable&&inspecting)&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
+  {!(showWork&&!queued&&!loading&&!inspecting&&!followup)&&<InstructionsCard work={work}/>}
+  {!ended&&(!ready||dateLocked||work.status!=='assigned')&&<><SpeciesCard report={report} work={work}/><TaskCard work={work}/></>}
+  <EarlierRestoration work={work}/>
+  <PreviousEvidence work={work} report={report}/>
+  <HistoryCard work={work}/>
+  {!editable&&!(ready&&!dateLocked&&work.status==='assigned')&&showMessage}
  </View>;
 }
+
+const styles=StyleSheet.create({
+ body:{gap:18},actions:{gap:12},links:{gap:4,alignItems:'center'},
+ row:{flexDirection:'row',alignItems:'flex-start',gap:10},
+ heading:{fontSize:24,lineHeight:32,fontWeight:'700',color:colors.text},
+ date:{flex:1,fontSize:17,lineHeight:24,fontWeight:'600',color:colors.text},
+ lock:{flex:1,fontSize:19,lineHeight:26,fontWeight:'700',color:colors.text},
+ text:{fontSize:16,lineHeight:24,color:colors.text},hint:{fontSize:15,lineHeight:23,color:colors.muted},
+ bold:{fontWeight:'700',color:colors.text},problem:{color:'#943A31'},
+ photo:{width:'100%',height:180,borderRadius:12,backgroundColor:colors.paleGreen},
+});
