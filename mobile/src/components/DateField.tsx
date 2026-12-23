@@ -29,9 +29,9 @@ export function DateField({ label, value, onChange, max, disabled = false }: {
       <View style={styles.backdrop}><View style={styles.sheet} accessibilityViewIsModal>
         <Text accessibilityRole="header" style={styles.heading}>{label}</Text>
         <View style={styles.months}>
-          <ActionButton compact accessibilityLabel="Previous month" onPress={() => setShown(shiftMonth(shown.year, shown.month, -1))}>‹</ActionButton>
+          <ActionButton compact style={styles.step} accessibilityLabel="Previous month" onPress={() => setShown(shiftMonth(shown.year, shown.month, -1))}>‹</ActionButton>
           <Text style={styles.month} accessibilityLiveRegion="polite">{title}</Text>
-          <ActionButton compact accessibilityLabel="Next month" onPress={() => setShown(shiftMonth(shown.year, shown.month, 1))}>›</ActionButton>
+          <ActionButton compact style={styles.step} accessibilityLabel="Next month" onPress={() => setShown(shiftMonth(shown.year, shown.month, 1))}>›</ActionButton>
         </View>
         <View style={styles.week}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <Text key={day} style={styles.weekday}>{day}</Text>)}</View>
         {monthGrid(shown.year, shown.month).map((week, index) => <View key={index} style={styles.week}>{week.map((day, cell) => {
@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(30,40,34,0.55)' },
   sheet: { width: '100%', maxWidth: 380, padding: 18, gap: 10, borderRadius: 16, backgroundColor: colors.surface },
   heading: { fontSize: 19, lineHeight: 26, fontWeight: '600', color: colors.text },
+  step: { width: 56 },
   months: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   month: { fontSize: 17, lineHeight: 24, fontWeight: '600', color: colors.text },
   week: { flexDirection: 'row' },

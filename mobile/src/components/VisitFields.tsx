@@ -1,10 +1,11 @@
 import { Image, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import { joinList } from '../services/workVisit';
 import { colors } from '../theme';
 import { ActionButton } from './ActionButton';
 import { Glyph } from './Glyph';
 import { Notice, StatusChip } from './Surface';
+import { TextField } from './TextField';
 
 export type VisitMessage = { text: string; good?: boolean } | null;
 
@@ -28,8 +29,8 @@ export function PhotoSlot({ title, uri, empty, preview, name, disabled, error, o
 export function FormField({ label, value, onChange, note = false, numeric = false, max = 1600, disabled = false }: {
   label: string; value: string; onChange: (value: string) => void; note?: boolean; numeric?: boolean; max?: number; disabled?: boolean;
 }) {
-  return <TextInput mode="outlined" label={label} accessibilityLabel={label} value={value} onChangeText={onChange} maxLength={max} disabled={disabled}
-    multiline={note} keyboardType={numeric ? 'number-pad' : 'default'} style={[styles.input, note && styles.note]} />;
+  return <TextField label={label} value={value} onChangeText={onChange} maxLength={max} disabled={disabled}
+    multiline={note} keyboardType={numeric ? 'number-pad' : 'default'} />;
 }
 
 /** Says what is still missing before a visit can be sent. */
@@ -56,8 +57,6 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 15, lineHeight: 22, fontWeight: '600', color: colors.green, textAlign: 'center' },
   pair: { flexDirection: 'row', gap: 10 },
   half: { flex: 1 },
-  input: { backgroundColor: colors.surface, fontSize: 16 },
-  note: { minHeight: 112 },
   bold: { fontWeight: '700', color: colors.text },
   message: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.green, backgroundColor: colors.paleGreen },
   bad: { borderColor: '#943A31', backgroundColor: '#F7EBE8' },
