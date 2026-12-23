@@ -18,7 +18,8 @@ export function ReportLocationMap({ point, location }: { point: GeoPoint | null 
   return <Panel title={blocks.length ? `Location: Block ${blocks.join(' / ')}` : 'Location'}>
     {isElminaPoint(point) ? <>
       <View style={styles.map}><ElminaMap mode="view" initial={point} onPoint={ignore} onReady={ready} onError={setError} /></View>
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : <Text style={styles.note}>{note}</Text>}
+      <Text style={styles.note}>{note}</Text>
+      {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
     </> : <Text style={styles.note}>This report has no map location. Use the site and landmark above.</Text>}
   </Panel>;
 }
