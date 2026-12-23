@@ -258,7 +258,7 @@ function drawWork(detail,report,work){
  for(const [index,c] of work.completions.entries()){
   const evidence=node('div',undefined,'evidence-record');evidence.append(node('h3',`Evidence ${index+1}`),fact('Visit date',c.observed_on),node('p',c.notes,'note'));
   for(const [label,key] of [['Plant identified by ecology team','suggested_species'],['Recommended next step','recommended_action'],['Suggested removal method','removal_recommendation'],['Suggested replacement','replacement_recommendation'],['Removed on','removed_on']])if(c[key])evidence.append(fact(label,c[key]));
-  if(c.planted_on)evidence.append(fact('Planted',`${c.quantity} Ã— ${c.planted_species} · ${c.planted_on}`));
+  if(c.planted_on)evidence.append(fact('Planted',`${c.quantity} × ${c.planted_species} · ${c.planted_on}`));
   if(c.planting_pending_reason)evidence.append(fact('Replanting pending',c.planting_pending_reason));
   if(c.replacement_condition)evidence.append(fact('Replacement condition',c.replacement_condition));if(c.other_invasive)evidence.append(fact('Other suspected invasive plants',c.other_invasive));if(c.finding_latitude!=null){evidence.append(fact('Additional plant pin',`${c.finding_latitude}, ${c.finding_longitude}`));drawLocation(evidence,{...report,location_mode:'osm',map_id:'elmina-lakeside-v1',latitude:c.finding_latitude,longitude:c.finding_longitude});}
   if(c.regrowth)evidence.append(fact('Regrowth',c.regrowth));if(c.checked_count!=null)evidence.append(fact('Plants surviving',`${c.surviving_count} / ${c.checked_count}`));
