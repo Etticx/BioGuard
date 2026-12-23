@@ -1,10 +1,15 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { colors } from '../theme';
 
 type Props<T extends string> = {
   label: string; options: readonly (readonly [T, string])[]; value: T | null | undefined;
   onChange: (value: T) => void; disabled?: boolean; columns?: 1 | 2;
+};
+
+/** In a browser, Space chooses an answer the same way Enter does. */
+const spaceKey = (choose: () => void) => Platform.OS !== 'web' ? {} : {
+  onKeyDown: (event: { key: string; preventDefault: () => void }) => { if (event.key === ' ') { event.preventDefault(); choose(); } },
 };
 
 /** One question with visible choices. The chosen row has a filled mark, a thicker border and a tint. */
@@ -15,7 +20,7 @@ export function RadioOptions<T extends string>({ label, options, value, onChange
       const checked = value === key;
       return <Pressable key={key} accessibilityRole="radio" accessibilityLabel={title}
         accessibilityState={{ checked, disabled }} aria-checked={checked} aria-disabled={disabled} disabled={disabled}
-        onPress={() => onChange(key)}
+        onPress={() => onChange(key)} {...spaceKey(() => { if (!disabled) onChange(key); })}
         style={[styles.option, columns === 2 && styles.half, checked && styles.checked, disabled && styles.disabled]}>
         <View style={[styles.mark, checked && styles.markChecked]}>{checked && <View style={styles.dot} />}</View>
         <Text style={[styles.title, checked && styles.titleChecked]}>{title}</Text>

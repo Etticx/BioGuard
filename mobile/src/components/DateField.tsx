@@ -15,7 +15,7 @@ export function DateField({ label, value, onChange, max, disabled = false }: {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState({ year: 2026, month: 1 });
   function show() {
-    const [year, month] = (/^\d{4}-\d{2}/.test(value) ? value : today()).split('-').map(Number);
+    const [year, month] = (/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(value) ? value : today()).split('-').map(Number);
     setShown({ year, month }); setOpen(true);
   }
   const title = displayDate(`${shown.year}-${String(shown.month).padStart(2, '0')}-01`).slice(2);

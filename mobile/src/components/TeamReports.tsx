@@ -91,7 +91,7 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
     <View style={styles.top}>
       {(!home || !!selected) && <Pressable accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: sending }} disabled={sending} onPress={goBack} style={styles.back}><Glyph name="back" /></Pressable>}
       <Text accessibilityRole="header" style={[styles.title, !!selected && styles.detailTitle]}>{title}</Text>
-      {home && ecology && !selected && <AccountActions disabled={sending} />}
+      {(ecology ? home && !selected : !home) && <AccountActions disabled={sending} />}
     </View>
     {!!loadError && <View style={styles.group}><VisitMessageView message={{ text: loadError }} />
       <Button mode={loaded ? 'outlined' : 'contained'} loading={loading} disabled={loading || sending} onPress={() => { void refresh(); }}>Try again</Button></View>}

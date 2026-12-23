@@ -13,8 +13,9 @@ export function ReportLocationMap({ point, location }: { point: GeoPoint | null 
   const [error, setError] = useState(''); const ready = useCallback(() => setError(''), []);
   const blocks = location?.block_ids ?? [];
   const note = location?.kind === 'water' ? 'The blue outline is mapped water. It does not predict spread.'
-    : location && !blocks.length ? 'No inspection block is mapped here. Look around the red pin.'
-      : 'The orange outline is the area to inspect. It does not predict spread.';
+    : !location ? 'Any outline on the map marks the mapped area around the red pin. It does not predict spread.'
+    : !blocks.length ? 'No inspection block is mapped here. Look around the red pin.'
+    : 'The orange outline is the area to inspect. It does not predict spread.';
   return <Panel title={blocks.length ? `Location: Block ${blocks.join(' / ')}` : 'Location'}>
     {isElminaPoint(point) ? <>
       <View style={styles.map}><ElminaMap mode="view" initial={point} onPoint={ignore} onReady={ready} onError={setError} /></View>

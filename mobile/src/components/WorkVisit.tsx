@@ -204,7 +204,7 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
    <Button mode="contained" loading={busy} disabled={locked||loading} onPress={()=>{void run('accept');}}>Accept job</Button>
   </>}
 
-  {editable&&loading&&<ActivityIndicator color={colors.green}/>}
+  {editable&&loading&&(message?showMessage:<ActivityIndicator color={colors.green}/>)}
   {editable&&!loading&&<>
    {inspecting&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
    {queued?<Panel title="Waiting to upload"><Text style={styles.text}>Evidence saved for retry. Wait for the upload receipt.</Text>{showMessage}<Button onPress={()=>router.push('/drafts')}>Open drafts and uploads</Button></Panel>:<>
@@ -225,7 +225,7 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
   {!!saved&&!editable&&<Panel title="Saved evidence draft"><Text style={styles.text}>{saved.notes}</Text><Text style={styles.text}>Date visited: {displayDate(saved.observed_on)}</Text>{!!restored?.uris[0]&&<Image source={{uri:restored.uris[0]}} resizeMode="contain" style={styles.photo} accessibilityLabel="Saved evidence preview"/>}<Text style={styles.hint}>Your local draft has been kept.</Text></Panel>}
 
   <ReportLocationMap point={point} location={work.inspection?.location}/>
-  {!!work.inspection&&!followup&&!(editable&&!loading&&inspecting)&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
+  {!!work.inspection&&!followup&&!(editable&&inspecting)&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
   {!(showWork&&!queued&&!loading&&!inspecting&&!followup)&&<InstructionsCard work={work}/>}
   {!ended&&(!ready||dateLocked||work.status!=='assigned')&&<><SpeciesCard report={report} work={work}/><TaskCard work={work}/></>}
   <EarlierRestoration work={work}/>
