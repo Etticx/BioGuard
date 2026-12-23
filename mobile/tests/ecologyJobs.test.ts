@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ecologyJobGroup, ecologyJobLabel } from '../src/services/ecologyJobs';
+import { ecologyJobGroup, ecologyJobLabel, statusTone } from '../src/services/ecologyJobs';
 import type { FieldReport, WorkItem } from '../src/services/reportContract';
 
 function report(status: FieldReport['status'], jobs: [string, string][] = []): FieldReport {
@@ -13,7 +13,7 @@ test('work moves from active to review only after evidence submission, and back 
   }
   const submitted = report('awaiting_verification', [['awaiting_verification', 'eco']]);
   assert.equal(ecologyJobGroup(submitted, 'eco'), 'review');
-  assert.equal(ecologyJobLabel(submitted, 'eco'), 'Awaiting review');
+  assert.equal(ecologyJobLabel(submitted, 'eco'), 'Waiting for review');
   assert.equal(ecologyJobLabel(report('assigned', [['correction_requested', 'eco']]), 'eco'), 'Changes requested');
 });
 
@@ -28,7 +28,7 @@ test('management closure moves the whole ticket to past jobs, even when old job 
 test('a next assigned step keeps an open ticket active instead of hiding it with the approved earlier step', () => {
   const item = report('assigned', [['verified', 'eco'], ['assigned', 'eco']]);
   assert.equal(ecologyJobGroup(item, 'eco'), 'active');
-  assert.equal(ecologyJobLabel(item, 'eco'), 'Assigned');
+  assert.equal(ecologyJobLabel(item, 'eco'), 'New job');
 });
 
 test('other teams current work does not turn this teams approved history into an active job', () => {
@@ -58,10 +58,16 @@ test('follow-up stays upcoming including overdue and moves to review only on sub
  const item=report('follow_up', [['verified','eco'],['assigned','eco']]);
  item.work_items[1].followup_of='restoration';item.work_items[1].overdue=true;
  assert.equal(ecologyJobGroup(item,'eco'),'upcoming');
- assert.match(ecologyJobLabel(item,'eco'),/follow-up pending/);
+ assert.match(ecologyJobLabel(item,'eco'),/Follow-up inspection/);
  item.work_items[1].status='awaiting_verification';
  assert.equal(ecologyJobGroup(item,'eco'),'review');
  item.work_items[1].status='correction_requested';
  assert.equal(ecologyJobGroup(item,'eco'),'upcoming');
  assert.equal(ecologyJobGroup(item,'other'),'active');
+});
+
+test('status labels that need attention use the warning colour', () => {
+  for (const label of ['New job', 'Waiting for review', 'Problem reported']) assert.equal(statusTone(label), 'warning');
+  assert.equal(statusTone('Accepted'), 'green');
+  assert.equal(statusTone('Follow-up inspection'), 'neutral');
 });

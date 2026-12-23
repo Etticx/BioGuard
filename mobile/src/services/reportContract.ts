@@ -17,7 +17,7 @@ export type FieldReport = {
     replanting_instructions: string };
 };
 export const reportStatuses: Record<FieldReport['status'], string> = {
-  submitted: 'New', needs_info: 'More info needed', assigned: 'Assigned', closed: 'Closed', in_progress: 'In progress', blocked: 'Problem reported', awaiting_verification: 'Ready for review', follow_up: 'Restoration approved - follow-up pending', completed: 'Closed', cancelled: 'Cancelled', duplicate: 'Linked duplicate',
+  submitted: 'Waiting for review', needs_info: 'More info needed', assigned: 'Assigned to Ecology', closed: 'Closed', in_progress: 'Work in progress', blocked: 'Problem reported', awaiting_verification: 'Work being checked', follow_up: 'Follow-up planned', completed: 'Closed', cancelled: 'Cancelled', duplicate: 'Linked duplicate',
 };
 export function parseReport(value: unknown): FieldReport {
   if (!value || typeof value !== 'object') throw new Error('Invalid report');
