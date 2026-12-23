@@ -26,7 +26,7 @@ export function ScreenShell({ children, right, title, onBack, backDisabled, scro
   </View></ScrollView></SafeAreaView>;
 }
 const styles=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},scroll:{paddingHorizontal:22,paddingTop:16,paddingBottom:32,flexGrow:1},
-  content:{width:'100%',maxWidth:420,alignSelf:'center'},header:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10,minHeight:48,marginBottom:20},
+  content:{gap:20,width:'100%',maxWidth:420,alignSelf:'center'},header:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10,minHeight:48},
   mark:{width:40,height:40,borderRadius:12,backgroundColor:colors.paleGreen,alignItems:'center',justifyContent:'center'},
   name:{fontSize:21,lineHeight:28,fontWeight:'700',color:colors.text,letterSpacing:-0.3},
   right:{marginLeft:'auto',flexDirection:'row',alignItems:'center',gap:8},
