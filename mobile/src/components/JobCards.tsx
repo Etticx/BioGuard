@@ -40,7 +40,7 @@ export function JobSummary({ report, work, teamId }: { report: FieldReport; work
   return <Panel>
     <View style={styles.between}><StatusChip tone={statusTone(label)}>{label}</StatusChip><Text style={styles.reference}>{report.reference}</Text></View>
     <View><Text accessibilityRole="header" style={styles.site}>{report.site}</Text><Text style={styles.muted}>{report.landmark}</Text></View>
-    {work && <DueRow due={dueLine(work, malaysiaDay())} />}
+    {work && !(work.followup_of && !['verified', 'cancelled'].includes(work.status)) && <DueRow due={dueLine(work, malaysiaDay())} />}
     {work?.priority === 'high' && <StatusChip tone="warning">High priority</StatusChip>}
   </Panel>;
 }
