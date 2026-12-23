@@ -1,9 +1,9 @@
 import { ActionButton as Button } from '../components/ActionButton';
 import { useEffect, useState } from 'react';
 
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Card, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 
 import { router } from 'expo-router';
 
@@ -15,7 +15,27 @@ import { useTeamSession } from '../hooks/useTeamSession';
 
 import { getNotices, readNotice, SessionExpired } from '../services/reports';
 
+import { displayTime } from '../services/displayTime';
+
+import { Panel } from '../components/Surface';
+
+import { colors } from '../theme';
+
 import type { Notice } from '../services/reportContract';
 
-export default function UpdatesScreen(){const {session,endSession}=useTeamSession();const [items,setItems]=useState<Notice[]>([]);const [owner,setOwner]=useState('');const [error,setError]=useState('');useEffect(()=>{if(!session||session.user.must_change_password)return;let alive=true;const run=()=>{void getNotices(session).then(value=>{if(alive){setItems(value);setOwner(session.user.id);}}).catch(e=>{if(e instanceof SessionExpired)endSession(session);if(alive)setError('Could not load updates.');});};run();const timer=setInterval(run,30000);return()=>{alive=false;clearInterval(timer);};},[session,endSession]);if(!session||session.user.must_change_password)return <ScreenShell><TeamSignIn/></ScreenShell>;return <ScreenShell><View style={{gap:16}}><Text variant="headlineSmall">Team updates.</Text><Text>New assignments, changed plans and overdue visits.</Text>{!!error&&<Text>{error}</Text>}{!(owner===session.user.id?items:[]).length&&<Text>No updates yet.</Text>}{(owner===session.user.id?items:[]).map(item=><Card key={item.id} mode="outlined"><Card.Content style={{gap:10}}><Text>{item.message}</Text><Text>{new Date(item.created_at).toLocaleString()}{!item.read_at?' · Unread':''}</Text>{!item.read_at&&<Button onPress={()=>{void readNotice(session,item.id).then(()=>setItems(previous=>previous.map(n=>n.id===item.id?{...n,read_at:new Date().toISOString()}:n))).catch(()=>setError('Could not mark as read.'));}}>Mark as read</Button>}{item.report_id&&<Button onPress={()=>router.push({pathname:'/team',params:{reportId:item.report_id!}})}>{session.user.role==='ecology'?'Open job':'Open sighting'}</Button>}</Card.Content></Card>)}<Button onPress={()=>router.dismissTo(session.user.role==='ecology'?'/':'/team')}>{session.user.role==='ecology'?'Back to jobs':'Back to sightings'}</Button></View></ScreenShell>;}
+export default function UpdatesScreen(){const {session,endSession}=useTeamSession();const [items,setItems]=useState<Notice[]>([]);const [owner,setOwner]=useState('');const [error,setError]=useState('');useEffect(()=>{if(!session||session.user.must_change_password)return;let alive=true;const run=()=>{void getNotices(session).then(value=>{if(alive){setItems(value);setOwner(session.user.id);}}).catch(e=>{if(e instanceof SessionExpired)endSession(session);if(alive)setError('Could not load updates.');});};run();const timer=setInterval(run,30000);return()=>{alive=false;clearInterval(timer);};},[session,endSession]);if(!session||session.user.must_change_password)return <ScreenShell><TeamSignIn/></ScreenShell>;
+ const own=owner===session.user.id?items:[];const ecology=session.user.role==='ecology';
+ return <ScreenShell title="Updates" onBack={()=>router.dismissTo(ecology?'/':'/team')}><View style={styles.body}>
+  <Text style={styles.hint}>{ecology?'New jobs, changed plans and overdue visits.':'News about your sightings.'}</Text>
+  {!!error&&<Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+  {!own.length&&!error&&<Panel><Text style={styles.message}>No updates yet</Text></Panel>}
+  {own.map(item=><Panel key={item.id}>
+   <View style={styles.row}>{!item.read_at&&<View style={styles.dot}/>}
+    <View style={styles.words}><Text style={[styles.message,!item.read_at&&styles.unread]}>{item.message}</Text><Text style={styles.small}>{displayTime(item.created_at)}{!item.read_at?' · Unread':''}</Text></View></View>
+   {item.report_id&&<Button onPress={()=>router.push({pathname:'/team',params:{reportId:item.report_id!}})}>{ecology?'Open job':'Open sighting'}</Button>}
+   {!item.read_at&&<Button mode="text" onPress={()=>{void readNotice(session,item.id).then(()=>setItems(previous=>previous.map(n=>n.id===item.id?{...n,read_at:new Date().toISOString()}:n))).catch(()=>setError('Could not mark as read.'));}}>Mark as read</Button>}
+  </Panel>)}
+ </View></ScreenShell>;}
 
+const styles=StyleSheet.create({body:{gap:16},hint:{fontSize:16,lineHeight:24,color:colors.muted},error:{fontSize:16,lineHeight:24,color:'#943A31'},row:{flexDirection:'row',gap:10},
+ dot:{width:10,height:10,borderRadius:5,marginTop:7,backgroundColor:colors.green},words:{flex:1,gap:4},message:{fontSize:16,lineHeight:24,color:colors.text},unread:{fontWeight:'700'},small:{fontSize:15,lineHeight:22,color:colors.muted}});
