@@ -14,7 +14,7 @@ Replanting that is still pending does not start this post-planting follow-up. Fo
 
 ## Ecology
 
-Open Upcoming inspections and select the assigned inspection. Use the original map pin, block boundary and restoration evidence to find the location.
+Open Upcoming in Jobs and select the assigned inspection. Use the original map pin, block boundary and restoration evidence to find the location.
 
 The scheduled due date is the required inspection visit date, using Malaysia time. Ecology can view the map and previous evidence beforehand, but can only accept, update or submit the inspection on that date. The visit date is fixed. Early or late submissions are rejected by the backend; Management must reschedule a missed visit.
 
