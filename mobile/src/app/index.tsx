@@ -13,6 +13,7 @@ import { ScreenShell } from '../components/ScreenShell';
 import { useTeamSession } from '../hooks/useTeamSession';
 import { colors } from '../theme';
 import { ActionButton as Button } from '../components/ActionButton';
+import { RemovalNews } from '../components/HomeMessages';
 import { AccountActions } from '../components/AccountActions';
 import { useTranslate } from '../i18n';
 
@@ -47,6 +48,7 @@ export default function IdentifyScreen() {
           onPress={() => router.push('/team')}>{t('My sightings')}</Button>
         <AccountActions disabled={disabled} />
       </>}>
+      {!photo && <RemovalNews />}
       <Animated.View style={{ opacity: fade }}>
         {!result && <View style={styles.intro}>
           <Text accessibilityRole="header" style={styles.title}>{heading}</Text>
