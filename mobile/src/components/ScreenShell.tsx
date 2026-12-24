@@ -12,7 +12,7 @@ import { LanguageSwitch } from './LanguageSwitch';
 function useSwitchEdge() {
   const { width } = useWindowDimensions();
   const wide = width >= 760;
-  return { wide, edge: { marginRight: wide ? 210 - Math.min(width / 2 - 26, 640) : 0 }, small: width < 360 };
+  return { wide, edge: wide && { position: 'absolute' as const, top: 0, right: 210 - Math.min(width / 2 - 26, 640) }, small: width < 360 };
 }
 
 /** Back button and screen title in one row, with an optional control at the end. */
