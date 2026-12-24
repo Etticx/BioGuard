@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, lineHeight: 36, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
   subtitle: { fontSize: 16, lineHeight: 24, color: colors.muted },
   illustration: { height: 280, marginBottom: 24 },
-  photoFrame: { width: '100%', height: 354, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
+  photoFrame: { width: '100%', height: 290, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.paleGreen, marginBottom: 20 },
   photo: { width: '100%', height: '100%', borderRadius: 8 },
   resultPhoto: { width: '100%', height: 170, borderRadius: 12, marginBottom: 18 },

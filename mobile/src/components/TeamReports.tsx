@@ -92,7 +92,7 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
   return <View style={styles.body}>
     <View style={styles.top}>
       {(!home || !!selected) && <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} accessibilityState={{ disabled: sending }} disabled={sending} onPress={goBack} style={styles.back}><Glyph name="back" /></Pressable>}
-      <Text accessibilityRole="header" style={[styles.title, !!selected && styles.detailTitle]}>{t(title)}</Text>
+      <Text accessibilityRole="header" style={[styles.title, (!home || !!selected) && styles.detailTitle]}>{t(title)}</Text>
       {(ecology ? home && !selected : !home) && <AccountActions disabled={sending} />}
     </View>
     {!!loadError && <View style={styles.group}><VisitMessageView message={{ text: loadError }} />
