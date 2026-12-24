@@ -5,6 +5,7 @@ import { Alert, Linking, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { File, Paths } from 'expo-file-system';
+import { useTranslate } from '../i18n';
 import { identifyPhoto } from '../services/identify';
 import type { Identification } from '../services/contract';
 
@@ -23,6 +24,7 @@ function removeTemporaryPhoto(uri?: string) {
 }
 
 export function useIdentification() {
+  const t = useTranslate();
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [result, setResult] = useState<Identification | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,11 +55,11 @@ export function useIdentification() {
       if (source === 'camera' && Platform.OS !== 'web') {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert('Camera access', 'Allow camera access to take a plant photo.',
+          Alert.alert(t('Camera access'), t('Allow camera access to take a plant photo.'),
             permission.canAskAgain
-              ? [{ text: 'OK' }]
-              : [{ text: 'Cancel', style: 'cancel' },
-                { text: 'Open settings', onPress: () => { void Linking.openSettings(); } }]);
+              ? [{ text: t('OK') }]
+              : [{ text: t('Cancel'), style: 'cancel' },
+                { text: t('Open settings'), onPress: () => { void Linking.openSettings(); } }]);
           return;
         }
       }
