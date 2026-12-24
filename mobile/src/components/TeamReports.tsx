@@ -69,8 +69,8 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
     return () => { cancelled = true; };
   }, [session, endSession, initialReportId]));
 
-  // Visit reminders count days, so a list left open overnight must load again.
-  useReopened(() => { if (home && !selected) void refresh(); });
+  // Reminders count days and a removal can be withdrawn, so both load again. An open Ecology job is left alone, because its form may be half filled.
+  useReopened(() => { if (session?.user.role === 'ground' ? !sending : home && !selected) void refresh(); });
 
   async function sendMore() {
     if (!session || !selected || !extra.photo || sending) return;

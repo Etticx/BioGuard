@@ -41,17 +41,19 @@ export function RemovalNews({ onShown }: { onShown: (shown: boolean) => void }) 
   const [messages, setMessages] = useState<RemovalMessage[]>([]);
   // A check that started before a message was closed must not bring it back.
   const closed = useRef(new Set<string>());
+  // Only the newest check counts, so a slow older one cannot bring back withdrawn news.
+  const latest = useRef(0);
   const load = useCallback(() => {
-    let cancelled = false;
+    const check = ++latest.current;
     async function run() {
       if (!session || session.user.role !== 'ground' || session.user.must_change_password) return;
       const notices = await getNotices(session);
       const reports = notices.some(notice => isRemovalNotice(notice) && !notice.read_at) ? await getReports(session) : [];
-      if (!cancelled) setMessages(removalMessages(notices.filter(notice => !closed.current.has(notice.id)), reports));
+      if (check === latest.current) setMessages(removalMessages(notices.filter(notice => !closed.current.has(notice.id)), reports));
     }
     // The same news stays in Updates, so a failed check does not interrupt the person.
     void run().catch(failure => { if (session && failure instanceof SessionExpired) endSession(session); });
-    return () => { cancelled = true; };
+    return () => { latest.current++; };
   }, [session, endSession]);
   useFocusEffect(load);
   useReopened(load);
@@ -75,6 +77,9 @@ export function RemovalNews({ onShown }: { onShown: (shown: boolean) => void }) 
 /** Reminds the Ecology team of the most urgent follow-up visit, close or missed, until it is recorded. The rest are one tap away, so the job tabs stay in view. */
 export function VisitReminders({ reports, teamId, onOpen, onShowAll }: { reports: FieldReport[]; teamId?: string | null; onOpen: (report: FieldReport) => void; onShowAll: () => void }) {
   const t = useTranslate(), language = useLanguage();
+  const [, setToday] = useState(() => malaysiaDay());
+  // The words count days, so they change at midnight even if the list stays open.
+  useEffect(() => { const timer = setInterval(() => setToday(malaysiaDay()), 60_000); return () => clearInterval(timer); }, []);
   const reminders = visitReminders(reports, teamId, malaysiaDay());
   if (!reminders.length) return null;
   return <View style={styles.list}>
