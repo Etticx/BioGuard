@@ -29,7 +29,7 @@ function photoImage(photo,alt){const image=node('img');image.src=photo.url;image
 function openPhoto(photo,alt){const dialog=node('dialog',undefined,'photo-viewer');dialog.setAttribute('aria-label',alt);dialog.append(photoImage(photo,alt),button(t('Close photo'),()=>dialog.close(),'primary'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
 const photoNames={identification:'Reported plant',overview:'Wider view',additional:'Extra photo',work_evidence:'Evidence photo',inspection_finding:'Additional plant'};
 function photos(container,report,ids,labels={}){const grid=node('div',undefined,'photos work');for(const id of ids){const photo=report.photos.find(p=>p.id===id);if(!photo)continue;const label=labels[photo.id]??photoNames[photo.kind]??photo.kind.replaceAll('_',' '),alt=t('{label} for {reference}',{label:t(label),reference:report.reference}),fig=node('figure');fig.append(node('figcaption',t(label)),photoImage(photo,alt),button(t('View full photo'),()=>openPhoto(photo,alt),'text-button'));grid.append(fig);}container.append(grid);}
-async function enter(user){if(!['ground','ecology','management'].includes(user.role))throw new Error('Could not read your account.');if(user.role!=='management'||user.must_change_password){showLogin(true);return;}currentUser=user;$('#entry-panel').hidden=true;$('#workspace').hidden=false;$('#account').hidden=false;$('#account-name').textContent=t(user.display_name);teams=await api('/teams');showView('reports');await loadReports();await loadNotices();}
+async function enter(user){if(!['ground','ecology','management'].includes(user.role))throw new Error('Could not read your account.');if(user.role!=='management'||user.must_change_password){showLogin(true);return;}currentUser=user;$('#entry-panel').hidden=true;$('#workspace').hidden=false;$('#account').hidden=false;$('#account-name').textContent=user.display_name;teams=await api('/teams');showView('reports');await loadReports();await loadNotices();}
 async function loadReports(){if(loading)return;loading=true;$('#refresh').disabled=true;try{reports=await api('/reports');teams=await api('/teams');drawInbox();if(selectedId){const item=reports.find(r=>r.id===selectedId);if(item)drawDetail(item);}}catch(e){feedback(e.message,true);}finally{loading=false;$('#refresh').disabled=false;}}
 async function loadNotices(){if(!currentUser||currentUser.must_change_password)return;try{notices=await api('/notifications');const count=notices.filter(n=>!n.read_at).length;$('#unread').textContent=count?`(${count})`:'';if(view==='updates')drawNotices();}catch{}}
 // A species confirmed by Management replaces the AI suggestion as the ticket name.
@@ -407,7 +407,7 @@ for(const host of editable)for(const type of ['input','change'])host.addEventLis
 const unsaved=()=>editable.some(host=>host.dataset.edited)||Boolean($('.temporary-password'));
 function drawLanguage(){for(const b of $('#language').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.language===(window.BioGuardLanguage?.language??'en')));}
 function redraw(){
- drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=t(currentUser.display_name);
+ drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=currentUser.display_name;
  drawInbox();const report=reports.find(r=>r.id===selectedId);if(report)drawDetail(report);
  void showView(view).catch(f=>feedback(f.message,true));
 }

@@ -18,7 +18,7 @@ export default function SettingsScreen() {
   if (!session) return <Redirect href="/" />;
   if (changing) return <PasswordChange onCancel={() => setChanging(false)} />;
   return <ScreenShell title={t('Settings')} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}><View style={styles.body}>
-    <Panel title={t('Your account')}><View><Text style={styles.name}>{t(session.user.display_name)}</Text>
+    <Panel title={t('Your account')}><View><Text style={styles.name}>{session.user.display_name}</Text>
       <Text style={styles.hint}>{t('Username: {name}', { name: session.user.username })}</Text></View></Panel>
     <Panel title={t('Language')}><LanguageSwitch /></Panel>
     <ActionButton onPress={() => setChanging(true)}>{t('Change password')}</ActionButton>
