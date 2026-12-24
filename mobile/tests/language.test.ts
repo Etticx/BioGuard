@@ -5,6 +5,7 @@ import test from 'node:test';
 import { ms } from '../src/i18n/ms';
 import { createLookup, fill } from '../src/i18n/translate';
 import { displayDate } from '../src/services/displayDate';
+import { briefText, guidanceSteps } from '../src/services/inspectionBrief';
 import { malayNames, plantName } from '../src/services/plantNames';
 
 const src = join(import.meta.dirname, '../src');
@@ -51,4 +52,25 @@ test('dates and plant names follow the language', () => {
 test('the invasive explanation makes no claim about safety for people', () => {
   const english = 'Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.';
   assert.match(ms[english], /tidak menunjukkan sama ada tumbuhan itu berbahaya kepada manusia/);
+});
+
+test('only the fixed inspection guidance is translated', () => {
+  const t = createLookup(ms);
+  const last = 'Photograph and pin additional plants found. Record none found if the inspection finds no additional plants.';
+  const fixed = `Inspection at B1 — Mimosa pudica.\n1. Inspect vegetation around the reported plant.\n2. ${last}`;
+  assert.equal(briefText(fixed, t), `Pemeriksaan di B1 — Mimosa pudica.\n1. ${ms['Inspect vegetation around the reported plant.']}\n2. ${ms[last]}`);
+  const typed = 'Inspection at B1 — Mimosa pudica.\n1. Take photo';
+  assert.ok(Object.hasOwn(ms, 'Take photo'));
+  assert.equal(briefText(typed, t), typed);
+});
+
+test('the fixed inspection steps match the server and have Malay text', () => {
+  const rules = JSON.parse(readFileSync(join(src, '../../backend/inspection_rules.json'), 'utf8')) as Record<string, { actions: Record<string, string | Record<string, string>> }>;
+  const server = Object.values(rules).flatMap(rule => Object.values(rule.actions).flatMap(action => typeof action === 'string' ? [action] : Object.values(action)));
+  const guidance = readFileSync(join(src, '../../backend/inspection_guidance.py'), 'utf8');
+  for (const step of server) assert.ok(guidanceSteps.has(step), step);
+  for (const step of guidanceSteps) {
+    assert.ok(server.includes(step) || guidance.includes(step), step);
+    assert.ok(Object.hasOwn(ms, step), step);
+  }
 });

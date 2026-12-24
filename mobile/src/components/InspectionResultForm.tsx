@@ -3,9 +3,10 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useIdentification } from '../hooks/useIdentification';
 import { useTeamSession } from '../hooks/useTeamSession';
-import { useLanguage, useTranslate, type Translate } from '../i18n';
+import { useLanguage, useTranslate } from '../i18n';
 import { displayDate } from '../services/displayDate';
 import { isElminaPoint, type GeoPoint } from '../services/elminaMap';
+import { briefText } from '../services/inspectionBrief';
 import { submitInspection, SessionExpired } from '../services/reports';
 import { today, type FieldReport, type InspectionResult, type InspectionSubmission, type WorkItem } from '../services/reportContract';
 import { malaysiaDay, missingInspection } from '../services/workVisit';
@@ -20,15 +21,6 @@ import { BeforeSending, FormField, PhotoSlot, translated, VisitMessageView } fro
 
 type FindingDraft = { id: string; point: GeoPoint | null; uri?: string; notes: string; selecting?: boolean };
 const outcomes = [['found', 'Yes, more plants found'], ['none', 'No more plants found'], ['unable', 'Unable to inspect']] as const;
-
-/** The fixed guidance from the server is shown in the chosen language. A brief written by AI or by Management stays as written. */
-function briefText(brief: string, t: Translate): string {
-  const [head, ...steps] = brief.split('\n');
-  if (!/^Inspection at .+ — .+\.$/.test(head) || !steps.length) return brief;
-  const actions = steps.map(step => /^(\d+\. )(.+)$/.exec(step));
-  if (actions.some(action => !action || t(action[2]) === action[2])) return brief;
-  return [t(head), ...actions.map(action => action![1] + t(action![2]))].join('\n');
-}
 
 function FindingEditor({ value, number, initial, onChange, onRemove, disabled }: {
   value: FindingDraft; number: number; initial: GeoPoint | null; onChange: (value: FindingDraft) => void; onRemove: () => void; disabled: boolean;
