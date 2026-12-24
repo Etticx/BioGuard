@@ -1,4 +1,4 @@
-import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { router, useFocusEffect } from 'expo-router';
@@ -20,14 +20,14 @@ const tones = {
   late: { box: { backgroundColor: '#F7EBE8', borderColor: '#DDB4AD' }, ink: '#943A31', icon: 'calendar' },
 } satisfies Record<string, { box: object; ink: string; icon: ComponentProps<typeof Glyph>['name'] }>;
 
-function Message({ tone, title, children, action, onAction, onClose }: {
-  tone: keyof typeof tones; title: string; children: ReactNode; action: string; onAction: () => void; onClose?: () => void;
+function Message({ tone, title, children, action, onAction, onClose, announce = false }: {
+  announce?: boolean; tone: keyof typeof tones; title: string; children: ReactNode; action: string; onAction: () => void; onClose?: () => void;
 }) {
   const t = useTranslate(), { box, ink, icon } = tones[tone];
   return <View style={[styles.box, box]}>
     <View style={styles.row}>
       <View style={styles.icon}><Glyph name={icon} size={24} color={ink} /></View>
-      <View style={styles.words}><Text accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Text>{children}</View>
+      <View style={styles.words}><Text accessibilityRole="header" accessibilityLiveRegion={announce ? 'polite' : 'none'} style={[styles.title, { color: ink }]}>{title}</Text>{children}</View>
       {onClose && <Pressable accessibilityRole="button" accessibilityLabel={t('Close message')} hitSlop={4} onPress={onClose} style={styles.close}><Glyph name="close" size={22} color={ink} /></Pressable>}
     </View>
     <Button onPress={onAction}>{action}</Button>
@@ -35,17 +35,19 @@ function Message({ tone, title, children, action, onAction, onClose }: {
 }
 
 /** Tells the person who reported a plant that it has been removed, until they open or close the message. */
-export function RemovalNews() {
+export function RemovalNews({ onShown }: { onShown: (shown: boolean) => void }) {
   const t = useTranslate(), language = useLanguage();
   const { session, endSession } = useTeamSession();
   const [messages, setMessages] = useState<RemovalMessage[]>([]);
+  // A check that started before a message was closed must not bring it back.
+  const closed = useRef(new Set<string>());
   const load = useCallback(() => {
     let cancelled = false;
     async function run() {
       if (!session || session.user.role !== 'ground' || session.user.must_change_password) return;
       const notices = await getNotices(session);
       const reports = notices.some(notice => isRemovalNotice(notice) && !notice.read_at) ? await getReports(session) : [];
-      if (!cancelled) setMessages(removalMessages(notices, reports));
+      if (!cancelled) setMessages(removalMessages(notices.filter(notice => !closed.current.has(notice.id)), reports));
     }
     // The same news stays in Updates, so a failed check does not interrupt the person.
     void run().catch(failure => { if (session && failure instanceof SessionExpired) endSession(session); });
@@ -54,37 +56,36 @@ export function RemovalNews() {
   useFocusEffect(load);
   useReopened(load);
 
-  const message = messages[0];
+  const message = messages[0], shown = !!message;
+  useEffect(() => { onShown(shown); return () => onShown(false); }, [shown, onShown]);
   if (!session || !message?.report.removal) return null;
   const { report, noticeIds } = message;
   const done = () => {
     setMessages(previous => previous.filter(item => item !== message));
-    // If this fails, the message comes back the next time the app opens.
-    for (const id of noticeIds) void readNotice(session, id).catch(() => {});
+    // If saving fails, the message comes back the next time it is checked.
+    for (const id of noticeIds) { closed.current.add(id); void readNotice(session, id).catch(() => { closed.current.delete(id); }); }
   };
-  const species = report.removal!.species;
-  return <Message tone="good" title={t('Good news! The {plant} you reported has been removed.', { plant: shownPlant(report, species, language, t).name })}
+  const { species } = message.report.removal;
+  return <Message announce tone="good" title={t('Good news! The {plant} you reported has been removed.', { plant: shownPlant(report, species, language, t).name })}
     action={t('See my report')} onAction={() => { done(); router.push({ pathname: '/team', params: { reportId: report.id } }); }} onClose={done}>
     <Text style={styles.text}>{report.site}</Text>
   </Message>;
 }
 
-const shown = 3;
-
-/** Reminds the Ecology team of follow-up visits that are close or missed. Each one stays until the visit is recorded. */
+/** Reminds the Ecology team of the most urgent follow-up visit, close or missed, until it is recorded. The rest are one tap away, so the job tabs stay in view. */
 export function VisitReminders({ reports, teamId, onOpen, onShowAll }: { reports: FieldReport[]; teamId?: string | null; onOpen: (report: FieldReport) => void; onShowAll: () => void }) {
   const t = useTranslate(), language = useLanguage();
   const reminders = visitReminders(reports, teamId, malaysiaDay());
   if (!reminders.length) return null;
   return <View style={styles.list}>
-    {reminders.slice(0, shown).map(({ report, work, days }) => {
+    {reminders.slice(0, 1).map(({ report, work, days }) => {
       const { text, values } = reminderText(days);
       return <Message key={work.id} tone={days < 0 ? 'late' : 'soon'} title={t(text, values)} action={t('Open job')} onAction={() => onOpen(report)}>
         <Text style={styles.text}>{report.site}, {displayDate(work.due_on, language)}</Text>
         {days < 0 && <Text style={styles.text}>{t('Ask Management for a new visit date.')}</Text>}
       </Message>;
     })}
-    {reminders.length > shown && <Button mode="text" onPress={onShowAll}>{t('See all {count} follow-up visits', { count: reminders.length })}</Button>}
+    {reminders.length > 1 && <Button mode="text" onPress={onShowAll}>{t('See all follow-up visits')}</Button>}
   </View>;
 }
 
