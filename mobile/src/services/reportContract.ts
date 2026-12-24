@@ -12,8 +12,8 @@ export type FieldReport = {
   notes: string; reporter_name: string; reporter_id: string; assigned_team_id: string | null;
   prediction: Identification | null; created_at: string; identification_questioned?: boolean; block_name?: string; latitude?: number; longitude?: number; location_mode?: 'demo_map' | 'osm' | null; map_id?: 'elmina-lakeside-v1' | null; demo_pin?: DemoPin | null; work_items: WorkItem[];
   photos: { id: string; kind: string; url: string; work_id?: string | null }[];
-  /** Sent only to the person who reported the plant, once Management approves its removal. */
-  removal?: { species: string; removed_on: string } | null;
+  /** Sent only to the person who reported the plant, once Management approves its removal. The date is empty if the plant may be back. */
+  removal?: { species: string; removed_on: string | null } | null;
   review: null | { confirmed_species: string; notes: string; reviewer_name: string;
     assigned_team_name?: string; removal_instructions: string; replacement_species: string;
     replanting_instructions: string };

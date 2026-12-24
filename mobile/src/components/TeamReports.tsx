@@ -115,7 +115,7 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
           <View style={styles.between}><StatusChip tone={statusTone(reportStatuses[selected.status])}>{t(reportStatuses[selected.status])}</StatusChip><Text style={styles.hint}>{selected.reference}</Text></View>
           <View><Text style={styles.site}>{selected.site}</Text><Text style={styles.hint}>{selected.landmark}</Text></View>
           <Text style={styles.text}>{t('Seen on {date}', { date: displayDate(selected.observed_on, language) })}</Text>
-          {!!selected.removal && <View style={styles.removed}><Glyph name="check" /><Text style={styles.removedText}>{t('Plant removed on {date}', { date: displayDate(selected.removal.removed_on, language) })}</Text></View>}
+          {!!selected.removal?.removed_on && <View style={styles.removed}><Glyph name="check" /><Text style={styles.removedText}>{t('Plant removed on {date}', { date: displayDate(selected.removal.removed_on, language) })}</Text></View>}
         </Panel>
         {!!selected.review && !selected.work_items.length && <Panel title={t('Message from Management')}><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
         {canAdd && <Panel title={t('Add the requested information')}>

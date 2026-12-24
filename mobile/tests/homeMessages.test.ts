@@ -22,6 +22,7 @@ test('the reporter gets one message for each removed plant until it is read', ()
 test('nothing is announced when the report is missing or the plant came back', () => {
   assert.equal(removalMessages([notice()], []).length, 0);
   assert.equal(removalMessages([notice()], [sighting({ removal: null })]).length, 0);
+  assert.equal(removalMessages([notice()], [sighting({ removal: { species: 'Mimosa pudica', removed_on: null } })]).length, 0);
 });
 
 test('a follow-up visit is announced three days before, on the day and while overdue', () => {
@@ -39,7 +40,7 @@ test('the reminder goes away once the visit is recorded, and never shows other j
 });
 
 test('every reminder reads naturally and has Malay text', () => {
-  assert.deepEqual([3, 1, 0, -1, -2].map(value => reminderText(value).text), ['Follow-up visit due in {count} days', 'Follow-up visit due tomorrow', 'Follow-up visit due today', 'Follow-up visit overdue by 1 day', 'Follow-up visit overdue by {count} days']);
+  assert.deepEqual([3, 1, 0, -1, -2].map(value => reminderText(value).text), ['Follow-up visit in {count} days', 'Follow-up visit tomorrow', 'Follow-up visit today', 'Follow-up visit overdue by 1 day', 'Follow-up visit overdue by {count} days']);
   for (const value of [3, 1, 0, -1, -2]) assert.ok(Object.hasOwn(ms, reminderText(value).text));
   assert.equal(reminderText(-2).values?.count, 2);
 });

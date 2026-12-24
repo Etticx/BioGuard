@@ -13,7 +13,7 @@ export function removalMessages(notices: Notice[], reports: FieldReport[]): Remo
   for (const notice of notices) if (isRemovalNotice(notice) && !notice.read_at) waiting.set(notice.report_id!, [...(waiting.get(notice.report_id!) ?? []), notice.id]);
   return [...waiting].flatMap(([id, noticeIds]) => {
     const report = reports.find(item => item.id === id);
-    return report?.removal ? [{ report, noticeIds }] : [];
+    return report?.removal?.removed_on ? [{ report, noticeIds }] : [];
   });
 }
 
@@ -34,8 +34,8 @@ export function visitReminders(reports: FieldReport[], teamId: string | null | u
 
 /** English text with its number kept apart, so that it can be translated. */
 export function reminderText(days: number): { text: string; values?: { count: number } } {
-  if (days === 0) return { text: 'Follow-up visit due today' };
-  if (days === 1) return { text: 'Follow-up visit due tomorrow' };
+  if (days === 0) return { text: 'Follow-up visit today' };
+  if (days === 1) return { text: 'Follow-up visit tomorrow' };
   if (days === -1) return { text: 'Follow-up visit overdue by 1 day' };
-  return days > 0 ? { text: 'Follow-up visit due in {count} days', values: { count: days } } : { text: 'Follow-up visit overdue by {count} days', values: { count: -days } };
+  return days > 0 ? { text: 'Follow-up visit in {count} days', values: { count: days } } : { text: 'Follow-up visit overdue by {count} days', values: { count: -days } };
 }
