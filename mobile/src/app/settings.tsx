@@ -8,7 +8,6 @@ import { LogOutButton } from '../components/AccountActions';
 import { PasswordChange } from '../components/PasswordChange';
 import { Panel } from '../components/Surface';
 import { useTeamSession } from '../hooks/useTeamSession';
-import { LanguageSwitch } from '../components/LanguageSwitch';
 import { colors } from '../theme';
 import { useTranslate } from '../i18n';
 
@@ -20,7 +19,6 @@ export default function SettingsScreen() {
   return <ScreenShell title={t('Settings')} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}><View style={styles.body}>
     <Panel title={t('Your account')}><View><Text style={styles.name}>{session.user.display_name}</Text>
       <Text style={styles.hint}>{t('Username: {name}', { name: session.user.username })}</Text></View></Panel>
-    <Panel title={t('Language')}><LanguageSwitch /></Panel>
     <ActionButton onPress={() => setChanging(true)}>{t('Change password')}</ActionButton>
     <LogOutButton />
   </View></ScreenShell>;
