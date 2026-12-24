@@ -10,7 +10,10 @@ function translated(source){
  for(const call of source.matchAll(/(?<![\w.])t\(/g)){
   let depth=1,end=call.index+2,quote='';const start=end;
   for(;depth;end++){const c=source[end];if(quote){if(c==='\\')end++;else if(c===quote)quote='';}else if(c==="'"||c==='`')quote=c;else if(c==='(')depth++;else if(c===')')depth--;}
-  const inside=source.slice(start,end-1);if(/^'/.test(inside)||/[?:]'/.test(inside))for(const m of inside.replace(/\{\w+:.*$/s,'').matchAll(literal))found.push(m[1]);
+  const inside=source.slice(start,end-1);
+  // t({one:'One plant'}[key]) shows one of the values.
+  const options=/^\{(.*)\}\[/s.exec(inside);if(options){for(const m of options[1].matchAll(/:'((?:[^'\\]|\\.)+)'/g))found.push(m[1]);continue;}
+  if(/^'/.test(inside)||/[?:]'/.test(inside))for(const m of inside.replace(/\{\w+:.*$/s,'').matchAll(literal))found.push(m[1]);
  }
  return found;
 }
@@ -20,6 +23,7 @@ function labels(source){
  for(const [,body] of source.matchAll(/const (?:\w+Names|stages|months|choices|labels)=([[{].*?[\]}]);/g))for(const m of body.matchAll(/(?:(?:label|title|done|field|add|\w+):|[[,])'([^']+)'/g))found.push(m[1]);
  for(const m of source.matchAll(/(?:new Error|feedback|entryStatus)\('((?:[^'\\]|\\.)+)'[,)]/g))found.push(m[1]);
  for(const m of source.matchAll(/(?:invasiveMeaning|let message|textContent)='((?:[^'\\]|\\.)+)'/g))found.push(m[1]);
+ for(const [,inside] of source.matchAll(/feedback\(([^;]*)\);/g))for(const m of inside.matchAll(/(?:\?\??|:)'((?:[^'\\]|\\.)+)'/g))found.push(m[1]);
  return found;
 }
 const attributes=source=>[...source.matchAll(/data-t(?:-label|-alt)?="([^"]+)"/g)].map(m=>m[1]);
@@ -28,6 +32,13 @@ test('every text on the management page and the map has a Malay entry',()=>{
  const texts=[...translated(app),...labels(app),...translated(map),...pages.flatMap(name=>attributes(read(name)))];
  assert.ok(texts.length>300,'Only '+texts.length+' texts were found');
  assert.deepEqual([...new Set(texts)].filter(text=>/[A-Za-z]/.test(text)&&!Object.hasOwn(ms,text)),[]);
+});
+test('the check also reads texts chosen from a list or a condition',()=>{
+ const found=new Set([...translated(app),...labels(app)]);
+ for(const text of ['One plant','A few plants','A patch','Not sure','Changes requested.','Evidence approved.','Job assigned to the Ecology team.'])assert.ok(found.has(text),text);
+});
+test('staff names are shown as entered',()=>{
+ assert.doesNotMatch(app,/(?<![\w.])t\([\w.]*(?:display_name|submitted_by|reporter_name)\)/);
 });
 test('Malay entries keep the same placeholders',()=>{
  for(const [english,malay] of Object.entries(ms)){assert.ok(malay.trim(),english);assert.deepEqual(slots(malay),slots(english),english);}
