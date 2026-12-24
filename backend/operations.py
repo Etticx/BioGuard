@@ -30,19 +30,28 @@ TERMINAL = {"verified", "cancelled"}
 REMOVAL_WORK = {"restoration", "removal", "removal_replanting"}
 
 
-def removal_result(report):
-    """The approved removal to tell the reporter about. Nothing while the plant may still be there."""
-    if report["status"] in {"submitted", "needs_info", "cancelled", "duplicate"}:return None
+def approved_removal(report):
+    """The approved removal of the reported plant. Its date is None while the plant may still be there."""
     result=None
+    reopened=max((event["at"] for event in report.get("history",[]) if event.get("action")=="reopened"),default="")
     for work in report["work_items"]:
         completions=work.get("completions") or []
-        done=next((item for item in reversed(completions) if item.get("removal_complete") and item.get("removed_on")),None)
-        if work["status"]=="verified" and done:
-            accepted=(work.get("verification") or {}).get("decision")=="accept"
-            result={"species":work.get("confirmed_species") or "","removed_on":done["removed_on"]} if accepted else None
-        elif work["status"] not in TERMINAL and work.get("work_type") in REMOVAL_WORK:result=None
-        if completions and completions[-1].get("regrowth")=="yes":result=None
+        species=work.get("confirmed_species") or ""
+        # A later job may remove a different plant found nearby. That is not the plant this person reported.
+        if work.get("work_type") in REMOVAL_WORK and not (result and result["species"].strip().casefold()!=species.strip().casefold()):
+            done=next((item for item in reversed(completions) if item.get("stage") in {"removal","both"} and item.get("removal_complete") and item.get("removed_on")),None)
+            verification=work.get("verification") or {}
+            if work["status"]=="verified" and done and verification.get("decision")=="accept":
+                result={"work_id":work["id"],"species":species,"removed_on":done["removed_on"] if verification.get("verified_at","")>reopened else None}
+            elif result and work["status"]!="cancelled":result={**result,"removed_on":None}
+        if result and completions and completions[-1].get("regrowth")=="yes":result={**result,"removed_on":None}
+    if result and report["status"] in {"submitted","needs_info","cancelled","duplicate"}:result={**result,"removed_on":None}
     return result
+
+
+def removal_result(report):
+    result=approved_removal(report)
+    return {key:result[key] for key in ("species","removed_on")} if result else None
 
 
 class OperationsMixin:
@@ -451,11 +460,13 @@ class OperationsMixin:
                 parent="assigned"
             else:parent="completed"
             if parent=="completed":report_data.pop("restoration_approved_followup_pending",None)
-            if decision=="accept" and any(item.get("removal_complete") for item in data["completions"]):
-                self.emit(db,"removed_"+work_id,identifier,"Good news! The plant you reported has been removed.",user_id=row["reporter_id"])
             if decision!="corrections":
                 self.emit(db,f"verified_{work_id}_{work['revision']}",identifier,"Management approved your evidence. "+("This case is complete." if parent=="completed" else "Check the next instructions."),team_id=work["team_id"])
             self.event(db,row,report_data,"verification_"+decision,user,details["notes"],parent,next_team)
+            jobs=[self.work_value(item,db) for item in db.execute("SELECT * FROM work_items WHERE report_id=? ORDER BY created_at",(identifier,))]
+            removal=approved_removal({"status":parent,"history":report_data["history"],"work_items":jobs})
+            if removal and removal["removed_on"] and removal["work_id"]==work_id:
+                self.emit(db,"removed_"+work_id,identifier,"Good news! The plant you reported has been removed.",user_id=row["reporter_id"])
         return self.get_report(identifier,user)
 
     def add_information(self,*args,**kwargs):
@@ -473,7 +484,12 @@ class OperationsMixin:
                         self.emit(db,"overdue_"+work["id"]+audience,work["report_id"],"A field visit is overdue.",role="management" if audience=="management" else None,team_id=work["team_id"] if audience=="team" else None)
             rows=db.execute("""SELECT n.*,r.read_at FROM notices n LEFT JOIN notice_reads r ON r.notice_id=n.id AND r.user_id=?
                 WHERE n.role=? OR n.user_id=? OR (n.team_id IS NOT NULL AND n.team_id=?) ORDER BY n.created_at DESC LIMIT 100""",(user["id"],user["role"],user["id"],user.get("team_id"))).fetchall()
-        return [dict(row) for row in rows if not row["report_id"] or self.get_report(row["report_id"],user)]
+        def current(row):
+            if not row["report_id"]:return True
+            report=self.get_report(row["report_id"],user)
+            # News of a removal is withdrawn if the plant comes back or the case is reopened.
+            return bool(report) and (not row["event_key"].startswith("removed_") or bool((report.get("removal") or {}).get("removed_on")))
+        return [dict(row) for row in rows if current(row)]
 
     def mark_notice(self,identifier,user):
         if identifier not in {item["id"] for item in self.notifications(user)}:return False
