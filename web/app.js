@@ -404,12 +404,15 @@ $('#entry-signin').addEventListener('click',event=>{event.preventDefault();showL
 // Typed text is only on the page, so a redraw in the other language asks first.
 const editable=[$('#detail'),$('#manage-panel')];
 for(const host of editable)for(const type of ['input','change'])host.addEventListener(type,()=>{host.dataset.edited='true';});
-const unsaved=()=>editable.some(host=>host.dataset.edited)||Boolean($('.temporary-password'));
+const unsaved=()=>editable.some(host=>host.dataset.edited);
 function drawLanguage(){for(const b of $('#language').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.language===(window.BioGuardLanguage?.language??'en')));}
 function redraw(){
  drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=currentUser.display_name;
  drawInbox();const report=reports.find(r=>r.id===selectedId);if(report)drawDetail(report);
+ // A temporary password is shown only once, so it stays on the page in the new language.
+ const panel=$('#manage-panel'),issued=[...panel.querySelectorAll('.temporary-password input')].map(input=>input.value);
  void showView(view).catch(f=>feedback(f.message,true));
+ for(const value of issued.reverse())temporary(panel,value);
 }
 $('#language').addEventListener('click',event=>{
  const next=event.target.closest('[data-language]')?.dataset.language,language=window.BioGuardLanguage;if(!next||!language||next===language.language)return;
