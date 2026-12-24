@@ -405,9 +405,8 @@ $('#entry-signin').addEventListener('click',event=>{event.preventDefault();showL
 const editable=[$('#detail'),$('#manage-panel')];
 for(const host of editable)for(const type of ['input','change'])host.addEventListener(type,()=>{host.dataset.edited='true';});
 const unsaved=()=>editable.some(host=>host.dataset.edited);
-function drawLanguage(){for(const b of $('#language').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.language===(window.BioGuardLanguage?.language??'en')));}
 function redraw(){
- drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=currentUser.display_name;
+ entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=currentUser.display_name;
  drawInbox();const report=reports.find(r=>r.id===selectedId);if(report)drawDetail(report);
  // A temporary password is shown only once, so it stays on the page in the new language.
  const panel=$('#manage-panel'),issued=[...panel.querySelectorAll('.temporary-password input')].map(input=>input.value);
@@ -422,5 +421,4 @@ $('#language').addEventListener('click',event=>{
  window.ReactNativeWebView?.postMessage('bioguard:language:'+next);
 });
 window.addEventListener('bioguard:language',redraw);
-drawLanguage();
 openWorkspace();

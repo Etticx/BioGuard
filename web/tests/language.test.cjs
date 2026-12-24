@@ -46,6 +46,15 @@ test('Malay entries keep the same placeholders',()=>{
 test('each page loads the language before its other scripts',()=>{
  for(const name of pages){const scripts=[...read(name).matchAll(/<script src="([^"]+)" defer>/g)].map(m=>m[1]);assert.equal(scripts[0],'/officer-assets/language.js',name);}
 });
+test('the language switch reads EN and MY on every page that has one, and is never translated',()=>{
+ for(const name of ['index.html','beta-information.html']){
+  const buttons=[...read(name).matchAll(/<button[^>]*data-language="(\w+)"[^>]*>[^<]*<\/button>/g)];assert.deepEqual(buttons.map(m=>m[1]),['en','ms'],name);
+  assert.match(buttons[0][0],/lang="en" title="English" aria-label="EN, English".*>EN</);assert.match(buttons[1][0],/lang="ms" title="Bahasa Melayu" aria-label="MY, Bahasa Melayu".*>MY</);
+  for(const [button] of buttons)assert.doesNotMatch(button,/data-t/);
+ }
+ // Only the management page asks before it clears typed text, so it must not switch directly.
+ assert.doesNotMatch(read('index.html'),/data-direct/);assert.match(read('beta-information.html'),/data-direct/);
+});
 test('plant names match the phone app and the species the server knows',()=>{
  const phone=fs.readFileSync(path.join(__dirname,'../../mobile/src/services/plantNames.ts'),'utf8');
  const names=Object.fromEntries([...phone.matchAll(/'([A-Z][a-z]+ [a-z]+)': '([^']+)'/g)].map(m=>[m[1],m[2]]));

@@ -8,7 +8,6 @@ import { Text } from 'react-native-paper';
 import { useTeamSession } from '../hooks/useTeamSession';
 
 import { ActionButton as Button } from './ActionButton';
-import { LanguageSwitch } from './LanguageSwitch';
 import { PasswordChange } from './PasswordChange';
 import { TextField } from './TextField';
 
@@ -51,8 +50,6 @@ export function TeamSignIn() {
   if(session?.user.must_change_password)return <PasswordChange/>;
 
   return <View style={styles.body}>
-
-    <LanguageSwitch />
 
     <View style={styles.intro}><Text accessibilityRole="header" style={styles.title}>{t('Sign in to BioGuard')}</Text>
 

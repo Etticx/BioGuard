@@ -167,7 +167,7 @@ An installed APK has a backend address embedded at build time. **Cloning BioGuar
 
 ## Language
 
-BioGuard opens in English. Choose Bahasa Melayu on the sign in screen, in Settings, or in the top bar of the Management page. The choice is remembered on that device.
+BioGuard opens in English. Use the small EN | MY switch at the top right of any screen to change between English and Bahasa Melayu. The choice is remembered on that device.
 
 Notes, AI-written plans and the PDF report stay in the language they were written in. Malay text is in `mobile/src/i18n/ms/` for the phone screens and `web/language.js` for the Management page and map.
 
