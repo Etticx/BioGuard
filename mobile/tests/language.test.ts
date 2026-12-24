@@ -49,6 +49,6 @@ test('dates and plant names follow the language', () => {
 });
 
 test('the invasive explanation makes no claim about safety for people', () => {
-  const english = 'Invasive means the plant spreads and harms native plants. It does not tell you whether the plant is dangerous to people.';
-  assert.match(ms[english], /tidak menunjukkan sama ada tumbuhan ini berbahaya kepada manusia/);
+  const english = 'Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.';
+  assert.match(ms[english], /tidak menunjukkan sama ada tumbuhan itu berbahaya kepada manusia/);
 });

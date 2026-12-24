@@ -11,7 +11,7 @@ export const ecology: Dictionary = {
   'Active': 'Aktif',
   'Upcoming': 'Akan datang',
   'In review': 'Dalam semakan',
-  'Past': 'Terdahulu',
+  'Past': 'Lepas',
   'No active jobs': 'Tiada tugasan aktif',
   'No upcoming jobs': 'Tiada tugasan akan datang',
   'Nothing in review': 'Tiada tugasan dalam semakan',

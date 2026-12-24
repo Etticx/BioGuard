@@ -12,6 +12,6 @@ export const common: Dictionary = {
   'Ecology field team': 'Pasukan Ekologi',
   'Invasive species': 'Spesies invasif',
   'What does invasive mean?': 'Apakah maksud invasif?',
-  'Invasive means the plant spreads and harms native plants. It does not tell you whether the plant is dangerous to people.':
-    'Invasif bermaksud tumbuhan ini merebak dan menjejaskan tumbuhan asli. Ia tidak menunjukkan sama ada tumbuhan ini berbahaya kepada manusia.',
+  'Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.':
+    'Invasif bermaksud tumbuhan yang merebak dan menjejaskan tumbuhan asli. Ia tidak menunjukkan sama ada tumbuhan itu berbahaya kepada manusia.',
 };

@@ -4,6 +4,8 @@ const statusNames={submitted:'New',needs_info:'More info needed',assigned:'Assig
 const workNames={restoration:'Restoration',inspection:'Inspection',monitoring:'Monitoring',removal:'Removal',replanting:'Replanting',removal_replanting:'Removal & replanting',follow_up:'Follow-up'};
 const plantName=plant=>window.BioGuardLanguage?.plantName(plant)??plant?.common_name;
 function otherName(plant){const language=window.BioGuardLanguage,malay=language?.malayName(plant);return !malay?'':language.language==='ms'?t('English name: {name}',{name:plant.common_name}):t('Malay name: {name}',{name:malay});}
+// The server writes this note on every follow-up. Other notes are typed by staff and stay as written.
+const followupNote='Inspect the restored location for invasive regrowth and check replacement planting. Report findings and photographs to management; removal is not authorised by this inspection.';
 let currentUser,reports=[],teams=[],notices=[],selectedId,filter='all',loading=false,view='reports',fieldId=0;
 const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const niceDate=value=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(value??'');return m?`${Number(m[3])} ${t(months[m[2]-1])} ${m[1]}`:value??'-';};
@@ -27,7 +29,7 @@ function photoImage(photo,alt){const image=node('img');image.src=photo.url;image
 function openPhoto(photo,alt){const dialog=node('dialog',undefined,'photo-viewer');dialog.setAttribute('aria-label',alt);dialog.append(photoImage(photo,alt),button(t('Close photo'),()=>dialog.close(),'primary'));dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();}
 const photoNames={identification:'Reported plant',overview:'Wider view',additional:'Extra photo',work_evidence:'Evidence photo',inspection_finding:'Additional plant'};
 function photos(container,report,ids,labels={}){const grid=node('div',undefined,'photos work');for(const id of ids){const photo=report.photos.find(p=>p.id===id);if(!photo)continue;const label=labels[photo.id]??photoNames[photo.kind]??photo.kind.replaceAll('_',' '),alt=t('{label} for {reference}',{label:t(label),reference:report.reference}),fig=node('figure');fig.append(node('figcaption',t(label)),photoImage(photo,alt),button(t('View full photo'),()=>openPhoto(photo,alt),'text-button'));grid.append(fig);}container.append(grid);}
-async function enter(user){if(!['ground','ecology','management'].includes(user.role))throw new Error('Could not read your account.');if(user.role!=='management'||user.must_change_password){showLogin(true);return;}currentUser=user;$('#entry-panel').hidden=true;$('#workspace').hidden=false;$('#account').hidden=false;$('#account-name').textContent=user.display_name;teams=await api('/teams');showView('reports');await loadReports();await loadNotices();}
+async function enter(user){if(!['ground','ecology','management'].includes(user.role))throw new Error('Could not read your account.');if(user.role!=='management'||user.must_change_password){showLogin(true);return;}currentUser=user;$('#entry-panel').hidden=true;$('#workspace').hidden=false;$('#account').hidden=false;$('#account-name').textContent=t(user.display_name);teams=await api('/teams');showView('reports');await loadReports();await loadNotices();}
 async function loadReports(){if(loading)return;loading=true;$('#refresh').disabled=true;try{reports=await api('/reports');teams=await api('/teams');drawInbox();if(selectedId){const item=reports.find(r=>r.id===selectedId);if(item)drawDetail(item);}}catch(e){feedback(e.message,true);}finally{loading=false;$('#refresh').disabled=false;}}
 async function loadNotices(){if(!currentUser||currentUser.must_change_password)return;try{notices=await api('/notifications');const count=notices.filter(n=>!n.read_at).length;$('#unread').textContent=count?`(${count})`:'';if(view==='updates')drawNotices();}catch{}}
 // A species confirmed by Management replaces the AI suggestion as the ticket name.
@@ -140,7 +142,7 @@ function appendResearchLinks(container,sources){
 const inspectionRequests=new Map();
 /* Text stays in English in code and data. t() translates it when it is shown, and only fills in the values when language.js is missing. */
 function t(english,values={}){const language=globalThis.BioGuardLanguage;return language?language.t(english,values):typeof english==='string'?english.replace(/\{(\w+)\}/g,(whole,name)=>values[name]??whole):english;}
-const invasiveMeaning='Invasive means the plant spreads and harms native plants. It does not tell you whether the plant is dangerous to people.';
+const invasiveMeaning='Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.';
 function renderInspectionCard(host,result,confirmed=false){
  const guide=result.inspection;host.replaceChildren();host.hidden=false;
  host.append(node('h3',t('Inspection guidance')));
@@ -342,7 +344,7 @@ function drawWork(detail,report,work){
  const heading=node('div',undefined,'detail-top');heading.append(node('h3',t(work.followup_of?'Follow-up inspection':workNames[work.work_type]??work.work_type)),badge(work.status));card.append(heading);
  if(work.status==='blocked'){const note=[...work.history,...report.history].findLast(event=>event.action.endsWith('blocked')&&event.notes)?.notes;if(note)card.append(fact(t('Problem reported by the team'),note));}
  if(reviewing)drawEvidence(card,report,work,latest,pending);
- record.append(tiles(tile(t('Ecology team'),t(work.team_name)),tile(t('Due'),work.due_on?niceDate(work.due_on):t('Date needs review'))));if(work.notes)record.append(fact(t('Note to the team'),work.notes));
+ record.append(tiles(tile(t('Ecology team'),t(work.team_name)),tile(t('Due'),work.due_on?niceDate(work.due_on):t('Date needs review'))));if(work.notes)record.append(fact(t('Note to the team'),work.notes===followupNote?t(followupNote):work.notes));
  if(work.followup_of){record.append(node('p',t('This visit checks earlier restoration work. Any new removal needs Management approval.')));const original=report.work_items.find(item=>item.id===work.followup_of);const snap=work.restoration_snapshot;record.append(fact(t('Replanted on'),snap?.planted_on?niceDate(snap.planted_on):t('Recorded in previous work')));if(original)record.append(button(t('View previous restoration'),()=>{const host=node('div');drawWork(host,report,original);record.append(host);},'text-button'));if(snap)photos(record,report,snap.completions.flatMap(item=>item.photo_ids??[]));}
  if(work.overdue)record.append(node('p',t('This visit is overdue.'),'overdue'));
  if(work.legacy)record.append(node('p',t('This is an older type of job, kept as a record. To create a new job, cancel this case and reopen it.'),'compact-note'));
@@ -405,7 +407,7 @@ for(const host of editable)for(const type of ['input','change'])host.addEventLis
 const unsaved=()=>editable.some(host=>host.dataset.edited)||Boolean($('.temporary-password'));
 function drawLanguage(){for(const b of $('#language').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.language===(window.BioGuardLanguage?.language??'en')));}
 function redraw(){
- drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;
+ drawLanguage();entryStatus(entryMessage);feedback(...lastFeedback);if(!currentUser)return;$('#account-name').textContent=t(currentUser.display_name);
  drawInbox();const report=reports.find(r=>r.id===selectedId);if(report)drawDetail(report);
  void showView(view).catch(f=>feedback(f.message,true));
 }
@@ -413,6 +415,8 @@ $('#language').addEventListener('click',event=>{
  const next=event.target.closest('[data-language]')?.dataset.language,language=window.BioGuardLanguage;if(!next||!language||next===language.language)return;
  if(unsaved()&&!window.confirm(t('Changing the language clears anything you typed but did not save. Continue?')))return;
  language.setLanguage(next);
+ // The phone app keeps the choice, because its page view does not save anything.
+ window.ReactNativeWebView?.postMessage('bioguard:language:'+next);
 });
 window.addEventListener('bioguard:language',redraw);
 drawLanguage();

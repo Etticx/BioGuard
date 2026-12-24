@@ -7,7 +7,7 @@
   'Ecology team':'Pasukan Ekologi',
   'Ecology field team':'Pasukan Ekologi',
   'Ground team':'Pasukan Lapangan',
-  'Invasive means the plant spreads and harms native plants. It does not tell you whether the plant is dangerous to people.':'Invasif bermaksud tumbuhan ini merebak dan menjejaskan tumbuhan asli. Ia tidak menunjukkan sama ada tumbuhan ini berbahaya kepada manusia.',
+  'Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.':'Invasif bermaksud tumbuhan yang merebak dan menjejaskan tumbuhan asli. Ia tidak menunjukkan sama ada tumbuhan itu berbahaya kepada manusia.',
   // Page, sign in and language
   'BioGuard · Management':'BioGuard · Pengurusan',
   'BioGuard management':'Pengurusan BioGuard',
@@ -284,6 +284,7 @@
   'Other invasive plants':'Tumbuhan invasif lain',
   'Team note, {name}':'Nota pasukan, {name}',
   // Jobs
+  'Inspect the restored location for invasive regrowth and check replacement planting. Report findings and photographs to management; removal is not authorised by this inspection.':'Periksa sama ada tumbuhan invasif tumbuh semula di lokasi yang dipulihkan dan semak tumbuhan gantian. Laporkan hasil pemeriksaan dan foto kepada Pengurusan; pemeriksaan ini tidak membenarkan pembuangan.',
   'Problem reported by the team':'Masalah yang dilaporkan oleh pasukan',
   'Due':'Tarikh akhir',
   'Date needs review':'Tarikh perlu disemak',

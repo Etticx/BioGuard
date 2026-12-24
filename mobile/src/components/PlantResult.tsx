@@ -28,7 +28,7 @@ export function PlantResult({ result }: { result: Identification }) {
           <Glyph name={listed ? 'info' : 'leaf'} size={18} color={listed ? colors.warning : colors.muted} />
           <Text style={[styles.statusText, listed && styles.invasiveText]}>{t(presentation.invasiveLabel)}</Text>
         </View>
-        <Text style={styles.explanation}>{t('Invasive means the plant spreads and harms native plants. It does not tell you whether the plant is dangerous to people.')}</Text>
+        <Text style={styles.explanation}>{t('Invasive means a plant that spreads and harms native plants. It does not tell you whether the plant is dangerous to people.')}</Text>
         <Text style={styles.source}>{t('Source: SDP species list')}</Text>
         <View style={styles.confidence}>
           <Text style={styles.confidenceLabel}>{t('AI confidence')}</Text>
