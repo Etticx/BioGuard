@@ -46,6 +46,6 @@ test('every reminder reads naturally and has Malay text', () => {
 });
 
 test('the message saved by the server has Malay text', () => {
-  const [, saved] = /"removed_"\+work_id,identifier,"([^"]+)"/.exec(readFileSync(join(import.meta.dirname, '../../backend/operations.py'), 'utf8')) ?? [];
+  const [, saved] = /"removed_"\+removal\["work_id"\],row\["id"\],"([^"]+)"/.exec(readFileSync(join(import.meta.dirname, '../../backend/operations.py'), 'utf8')) ?? [];
   assert.ok(saved && Object.hasOwn(ms, saved));
 });
