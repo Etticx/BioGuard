@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useTeamSession } from '../hooks/useTeamSession';
 import { privatePhoto } from '../services/reports';
+import { useTranslate } from '../i18n';
 import { colors } from '../theme';
 import { ActionButton } from './ActionButton';
 import { Glyph } from './Glyph';
@@ -20,19 +21,19 @@ function usePrivatePhoto(path: string | null) {
 }
 
 export function Thumbnail({ path }: { path: string | null }) {
-  const { uri, failed } = usePrivatePhoto(path);
-  return <View style={styles.thumbnail}>{uri ? <Image source={{ uri }} style={styles.fill} resizeMode="cover" accessibilityLabel="Reported plant" />
+  const { uri, failed } = usePrivatePhoto(path), t = useTranslate();
+  return <View style={styles.thumbnail}>{uri ? <Image source={{ uri }} style={styles.fill} resizeMode="cover" accessibilityLabel={t('Reported plant')} />
     : failed ? <Glyph name="leaf" size={30} /> : <ActivityIndicator color={colors.green} />}</View>;
 }
 
 export function PrivatePhoto({ path, label }: { path: string; label: string }) {
-  const { uri, failed } = usePrivatePhoto(path);
+  const { uri, failed } = usePrivatePhoto(path), t = useTranslate();
   const [full, setFull] = useState(false);
-  if (failed) return <Text style={styles.note}>Photo unavailable.</Text>;
+  if (failed) return <Text style={styles.note}>{t('Photo unavailable.')}</Text>;
   return <View style={styles.group}>
     <View style={[styles.frame, full && styles.fullFrame]}>{uri ? <Image source={{ uri }} style={styles.fill} resizeMode={full ? 'contain' : 'cover'} accessibilityLabel={label} />
       : <ActivityIndicator color={colors.green} />}</View>
-    {!!uri && <ActionButton mode="text" compact style={styles.link} onPress={() => setFull(!full)}>{full ? 'Show smaller photo' : 'View full photo'}</ActionButton>}
+    {!!uri && <ActionButton mode="text" compact style={styles.link} onPress={() => setFull(!full)}>{t(full ? 'Show smaller photo' : 'View full photo')}</ActionButton>}
   </View>;
 }
 

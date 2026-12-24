@@ -2,13 +2,15 @@ import type { ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslate } from '../i18n';
 import { colors } from '../theme';
 import { Glyph } from './Glyph';
 import { HeaderButton } from './HeaderButton';
 
 /** Back button and screen title in one row. */
 export function BackHeader({ title, onBack, disabled = false }: { title: string; onBack: () => void; disabled?: boolean }) {
-  return <View style={styles.header}><HeaderButton icon="back" label="Back" disabled={disabled} onPress={onBack} />
+  const t = useTranslate();
+  return <View style={styles.header}><HeaderButton icon="back" label={t('Back')} disabled={disabled} onPress={onBack} />
     <Text accessibilityRole="header" style={styles.title}>{title}</Text></View>;
 }
 
