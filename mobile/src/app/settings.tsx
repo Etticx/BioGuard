@@ -8,17 +8,20 @@ import { LogOutButton } from '../components/AccountActions';
 import { PasswordChange } from '../components/PasswordChange';
 import { Panel } from '../components/Surface';
 import { useTeamSession } from '../hooks/useTeamSession';
+import { LanguageSwitch } from '../components/LanguageSwitch';
 import { colors } from '../theme';
+import { useTranslate } from '../i18n';
 
 export default function SettingsScreen() {
-  const { session } = useTeamSession();
+  const { session } = useTeamSession(), t = useTranslate();
   const [changing, setChanging] = useState(false);
   if (!session) return <Redirect href="/" />;
   if (changing) return <PasswordChange onCancel={() => setChanging(false)} />;
-  return <ScreenShell title="Settings" onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}><View style={styles.body}>
-    <Panel title="Your account"><View><Text style={styles.name}>{session.user.display_name}</Text>
-      <Text style={styles.hint}>Username: {session.user.username}</Text></View></Panel>
-    <ActionButton onPress={() => setChanging(true)}>Change password</ActionButton>
+  return <ScreenShell title={t('Settings')} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}><View style={styles.body}>
+    <Panel title={t('Your account')}><View><Text style={styles.name}>{t(session.user.display_name)}</Text>
+      <Text style={styles.hint}>{t('Username: {name}', { name: session.user.username })}</Text></View></Panel>
+    <Panel title={t('Language')}><LanguageSwitch /></Panel>
+    <ActionButton onPress={() => setChanging(true)}>{t('Change password')}</ActionButton>
     <LogOutButton />
   </View></ScreenShell>;
 }
