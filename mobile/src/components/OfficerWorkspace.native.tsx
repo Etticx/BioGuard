@@ -7,22 +7,24 @@ import { useTeamSession } from '../hooks/useTeamSession';
 import { base, SessionExpired, signOut } from '../services/reports';
 import { isOfficerPage, officerUrl, sessionHeaders } from '../services/roleAccess';
 import { isElminaMapPage } from '../services/elminaMap';
+import { useLanguage, useTranslate } from '../i18n';
 import { colors } from '../theme';
 
 export function OfficerWorkspace() {
   const { session, endSession } = useTeamSession();
+  const t = useTranslate(), language = useLanguage();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const url = officerUrl(base);
+  const url = officerUrl(base) + (language === 'ms' ? '?lang=ms' : '');
   const source = useMemo(() => ({ uri: url, headers: sessionHeaders(session ?? undefined) }), [url, session]);
   if (!session) return null;
   return <SafeAreaView style={styles.screen}>
-    <View style={styles.header}><Text variant="titleMedium">BioGuard · Ecology Management</Text><Button onPress={() => {
+    <View style={styles.header}><Text variant="titleMedium">{t('BioGuard · Ecology Management')}</Text><Button onPress={() => {
       void signOut(session).then(() => endSession(session)).catch(failure => { if(failure instanceof SessionExpired)endSession(session);else setError('Could not sign out. Check your connection and retry.'); });
-    }}>Log out</Button></View>
-    {!!notice && <View style={styles.error}><Text accessibilityLiveRegion="polite">{notice}</Text><Button onPress={() => setNotice('')}>Dismiss</Button></View>}
-    {error ? <View style={styles.error}><Text>{error}</Text><Button onPress={() => { setError(''); setAttempt(value => value + 1); }}>Retry</Button></View> :
+    }}>{t('Log out')}</Button></View>
+    {!!notice && <View style={styles.error}><Text accessibilityLiveRegion="polite">{t(notice)}</Text><Button onPress={() => setNotice('')}>{t('Dismiss')}</Button></View>}
+    {error ? <View style={styles.error}><Text>{t(error)}</Text><Button onPress={() => { setError(''); setAttempt(value => value + 1); }}>{t('Retry')}</Button></View> :
       <WebView key={attempt} source={source} style={styles.web} incognito cacheEnabled={false}
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={request => {

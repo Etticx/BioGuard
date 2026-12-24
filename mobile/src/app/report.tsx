@@ -18,8 +18,9 @@ import { openDraft, releaseDraft } from '../services/draftStore';
 
 import type { Draft } from '../services/draftTypes';
 import { mayEditReport } from '../services/draftRecovery';
+import { useTranslate } from '../i18n';
 
-export default function ReportScreen(){const {photo,result,reset}=useScan();const {session}=useTeamSession();const {id}=useLocalSearchParams<{id?:string}>();const [draft,setDraft]=useState<Draft|null>(null);const [error,setError]=useState('');
+export default function ReportScreen(){const t=useTranslate();const {photo,result,reset}=useScan();const {session}=useTeamSession();const {id}=useLocalSearchParams<{id?:string}>();const [draft,setDraft]=useState<Draft|null>(null);const [error,setError]=useState('');
 
  useEffect(()=>{if(!id||!session)return;let active=true;let opened:Draft|null=null;void openDraft(session.user.id,id).then(item=>{opened=item;if(active){if(!item||!mayEditReport(item))setError('Open queued reports from Drafts.');else setDraft(item);}}).catch(()=>setError('Could not open draft.'));return()=>{active=false;if(opened)releaseDraft(opened);};},[id,session]);
 
@@ -27,7 +28,7 @@ export default function ReportScreen(){const {photo,result,reset}=useScan();cons
 
  if(id&&!session)return <ScreenShell><TeamSignIn/></ScreenShell>;
 
- if(id&&(!draft||draft.owner!==session?.user.id))return <ScreenShell title="Report sighting" onBack={()=>router.replace('/drafts')}><Text style={{fontSize:16,lineHeight:24}}>{error||'Opening draft…'}</Text></ScreenShell>;
+ if(id&&(!draft||draft.owner!==session?.user.id))return <ScreenShell title={t('Report sighting')} onBack={()=>router.replace('/drafts')}><Text style={{fontSize:16,lineHeight:24}}>{t(error||'Opening draft…')}</Text></ScreenShell>;
 
  if(!id&&!photo)return <Redirect href="/"/>;
 
