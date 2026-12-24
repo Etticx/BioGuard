@@ -12,6 +12,8 @@ export type FieldReport = {
   notes: string; reporter_name: string; reporter_id: string; assigned_team_id: string | null;
   prediction: Identification | null; created_at: string; identification_questioned?: boolean; block_name?: string; latitude?: number; longitude?: number; location_mode?: 'demo_map' | 'osm' | null; map_id?: 'elmina-lakeside-v1' | null; demo_pin?: DemoPin | null; work_items: WorkItem[];
   photos: { id: string; kind: string; url: string; work_id?: string | null }[];
+  /** Sent only to the person who reported the plant, once Management approves its removal. */
+  removal?: { species: string; removed_on: string } | null;
   review: null | { confirmed_species: string; notes: string; reviewer_name: string;
     assigned_team_name?: string; removal_instructions: string; replacement_species: string;
     replanting_instructions: string };
@@ -53,7 +55,7 @@ export function validateReportDetails(details: ReportDetails): string | null {
 
 export type WorkItem = {followup_of?:string;previous_work_id?:string;restoration_snapshot?:{planted_on:string;planted_species:string;quantity:number;point:Partial<FieldReport>;inspection?:InspectionPlan|null;completions:Completion[]};inspection?:InspectionPlan;inspections?:InspectionResult[];id:string; report_id:string; team_id:string; team_name:string; revision:number; status:string; work_type:string; due_on:string|null; priority:string; overdue:boolean; legacy?:boolean; requires_reassignment?:boolean; notes:string; confirmed_species:string; removal_instructions:string; replacement_species:string; replanting_instructions:string; completions:Completion[]; verification:null|{notes:string;decision:string;verified_by:string}; history:{at:string;action:string;by?:string;notes?:string}[]};
 export type Completion = {replacement_condition?:'healthy'|'struggling'|'dead'|'unable';other_invasive?:'yes'|'no';finding_latitude?:number;finding_longitude?:number;revision:number;request_key:string;stage:'removal'|'replanting'|'both'|'observation';observed_on:string;notes:string;removal_complete:boolean;removed_on?:string|null;planted_on?:string|null;planted_species?:string;quantity?:number|null;regrowth?:'yes'|'no'|'unknown'|null;surviving_count?:number|null;checked_count?:number|null;planting_pending_reason?:string;suggested_species?:string;recommended_action?:'none'|'inspection'|'removal'|'replanting';removal_recommendation?:string;replacement_recommendation?:string;submitted_by?:string;submitted_at?:string;photo_ids?:string[]};
-export type Notice={id:string;report_id:string|null;message:string;created_at:string;read_at:string|null};
+export type Notice={id:string;event_key?:string;report_id:string|null;message:string;created_at:string;read_at:string|null};
 export type Catalog={sites:{id:string;name:string}[];blocks:{id:string;site_id:string;name:string}[]};
 export const workNames:Record<string,string>={restoration:'Restoration',inspection:'Inspection',monitoring:'Monitoring',removal:'Removal',replanting:'Replanting',removal_replanting:'Removal & replanting',follow_up:'Follow-up'};
 export function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}

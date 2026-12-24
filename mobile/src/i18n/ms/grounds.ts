@@ -228,4 +228,9 @@ export const grounds: Dictionary = {
   'Use test accounts. Avoid photos of people or private documents.': 'Gunakan akaun ujian. Elakkan foto orang atau dokumen peribadi.',
   'Ask the beta organiser to correct or remove test data you sent. Deleting a draft on this device does not delete a report you sent.':
     'Minta penganjur ujian membetulkan atau membuang data ujian yang anda hantar. Memadam draf pada peranti ini tidak memadam laporan yang sudah dihantar.',
+  // Messages on the first screen
+  'Good news! The {plant} you reported has been removed.': 'Berita baik! {plant} yang anda laporkan telah dibuang.',
+  'See my report': 'Lihat laporan saya',
+  'Close message': 'Tutup mesej',
+  'Plant removed on {date}': 'Tumbuhan dibuang pada {date}',
 };
