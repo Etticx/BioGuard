@@ -27,6 +27,22 @@ def require_inspection_day(data):
 
 
 TERMINAL = {"verified", "cancelled"}
+REMOVAL_WORK = {"restoration", "removal", "removal_replanting"}
+
+
+def removal_result(report):
+    """The approved removal to tell the reporter about. Nothing while the plant may still be there."""
+    if report["status"] in {"submitted", "needs_info", "cancelled", "duplicate"}:return None
+    result=None
+    for work in report["work_items"]:
+        completions=work.get("completions") or []
+        done=next((item for item in reversed(completions) if item.get("removal_complete") and item.get("removed_on")),None)
+        if work["status"]=="verified" and done:
+            accepted=(work.get("verification") or {}).get("decision")=="accept"
+            result={"species":work.get("confirmed_species") or "","removed_on":done["removed_on"]} if accepted else None
+        elif work["status"] not in TERMINAL and work.get("work_type") in REMOVAL_WORK:result=None
+        if completions and completions[-1].get("regrowth")=="yes":result=None
+    return result
 
 
 class OperationsMixin:
@@ -150,6 +166,7 @@ class OperationsMixin:
             # The complete audit remains stored; field evidence notes belong to its work team.
             report["history"]=[event if event.get("action") in {"submitted","information_added"} else {key:value for key,value in event.items() if key!="notes"} for event in report.get("history",[])]
         if user["role"]=="ground":
+            report["removal"]=removal_result(report) if report["reporter_id"]==user["id"] else None
             report["work_items"]=[]
             report["photos"]=[photo for photo in report["photos"] if not photo["work_id"]]
             review=report.get("review")
@@ -434,6 +451,8 @@ class OperationsMixin:
                 parent="assigned"
             else:parent="completed"
             if parent=="completed":report_data.pop("restoration_approved_followup_pending",None)
+            if decision=="accept" and any(item.get("removal_complete") for item in data["completions"]):
+                self.emit(db,"removed_"+work_id,identifier,"Good news! The plant you reported has been removed.",user_id=row["reporter_id"])
             if decision!="corrections":
                 self.emit(db,f"verified_{work_id}_{work['revision']}",identifier,"Management approved your evidence. "+("This case is complete." if parent=="completed" else "Check the next instructions."),team_id=work["team_id"])
             self.event(db,row,report_data,"verification_"+decision,user,details["notes"],parent,next_team)
