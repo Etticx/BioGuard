@@ -45,3 +45,5 @@
 @media(max-width:600px){.detail{padding:16px}.step,.restoration-draft-panel{padding:16px}.tabs{gap:16px}.overview .photos img{height:260px}}
 
 .photos figure:only-child{max-width:460px}.overview .photos figure:only-child{max-width:none}
+
+.topbar-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 16px}.language{display:flex;border:1.5px solid #7b8d80;border-radius:10px;overflow:hidden}.language button{background:#fff;color:#235b42;min-height:44px;padding:6px 14px;border-radius:0;font-size:15px}.language button[aria-pressed=true]{background:#235b42;color:#fff}.language button:focus-visible{outline-offset:-5px;outline-color:currentColor}

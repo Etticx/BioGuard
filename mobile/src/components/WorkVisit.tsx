@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { router } from 'expo-router';
 import { useIdentification } from '../hooks/useIdentification';
 import { useTeamSession } from '../hooks/useTeamSession';
+import { useLanguage, useTranslate } from '../i18n';
 import { displayDate } from '../services/displayDate';
 import { recoverVisitDraft, requiresVisitReview, visitStage } from '../services/draftRecovery';
 import { listDrafts, openDraft, releaseDraft, saveDraft } from '../services/draftStore';
@@ -25,12 +26,13 @@ import { EarlierRestoration, Fact, HistoryCard, InstructionsCard, JobSummary, Pr
 import { RadioOptions } from './RadioOptions';
 import { ReportLocationMap } from './ReportLocationMap';
 import { Notice, Panel, StatusChip } from './Surface';
-import { BeforeSending, FormField, PhotoSlot, VisitMessageView, type VisitMessage } from './VisitFields';
+import { BeforeSending, FormField, PhotoSlot, translated, VisitMessageView, type VisitMessage } from './VisitFields';
 
 const stageNames: Record<Completion['stage'], string> = { both: 'Removal and planting done', removal: 'Removal done, planting pending', replanting: 'Finish planting', observation: 'Site visit' };
 const nextSteps = [['none', 'No further work'], ['inspection', 'Inspection'], ['removal', 'Removal'], ['replanting', 'Replanting']] as const;
 
 export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:FieldReport;onUpdate:(report:FieldReport)=>void;draftId?:string}){
+ const t=useTranslate(),language=useLanguage();
  const {session,endSession}=useTeamSession();
  const photo=useIdentification();
  const plantingPhoto=useIdentification();
@@ -81,11 +83,11 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
  if(!session)return null;
  const ended=['verified','cancelled'].includes(work.status);
  const name=work.followup_of?'Follow-up inspection':workNames[work.work_type]??work.work_type.replaceAll('_',' ');
- if(ended&&!expanded)return <Panel title={name}>
-  <StatusChip tone={work.status==='verified'?'green':'neutral'}>{work.status==='verified'?'Approved':'Cancelled'}</StatusChip>
-  {!!work.due_on&&<Text style={styles.text}>Due {displayDate(work.due_on)}</Text>}
-  {!!work.verification&&<Text style={styles.text}>Management: {work.verification.notes}</Text>}
-  <Button onPress={()=>setExpanded(true)}>View earlier job</Button>
+ if(ended&&!expanded)return <Panel title={t(name)}>
+  <StatusChip tone={work.status==='verified'?'green':'neutral'}>{t(work.status==='verified'?'Approved':'Cancelled')}</StatusChip>
+  {!!work.due_on&&<Text style={styles.text}>{t('Due {date}',{date:displayDate(work.due_on,language)})}</Text>}
+  {!!work.verification&&<Text style={styles.text}>{t('Management: {notes}',{notes:work.verification.notes})}</Text>}
+  <Button onPress={()=>setExpanded(true)}>{t('View earlier job')}</Button>
  </Panel>;
  const savedPhotos=visitPhotos(restored);
  const removalUri=photo.photo?.uri??savedPhotos.removal;
@@ -132,97 +134,97 @@ export function WorkVisit({work,report,onUpdate,draftId}:{work:WorkItem;report:F
  const point=isElminaPoint(work.inspection?.point)?work.inspection.point:report.location_mode==='osm'&&isElminaPoint(report)?report:null;
  const showMessage=<VisitMessageView message={message}/>;
 
- const problemForm=<Panel title="Report a problem">
-  <Text style={styles.text}>Tell Management what is stopping the work.</Text>
-  <FormField note label="Problem or obstacle" value={problemNote} onChange={setProblemNote} disabled={busy}/>
-  {!!notes.trim()&&!uri&&<Text style={styles.hint}>Your visit note has no photo yet, so it cannot be saved as a draft. Copy it before you send this problem.</Text>}
+ const problemForm=<Panel title={t('Report a problem')}>
+  <Text style={styles.text}>{t('Tell Management what is stopping the work.')}</Text>
+  <FormField note label={t('Problem or obstacle')} value={problemNote} onChange={setProblemNote} disabled={busy}/>
+  {!!notes.trim()&&!uri&&<Text style={styles.hint}>{t('Your visit note has no photo yet, so it cannot be saved as a draft. Copy it before you send this problem.')}</Text>}
   {showMessage}
-  <Button mode="contained" loading={busy} disabled={locked||needsReview} onPress={()=>{void run('blocked');}}>Send problem to Management</Button>
-  <Button disabled={locked} onPress={()=>{setProblem(false);setMessage(null);}}>Back to the job</Button>
+  <Button mode="contained" loading={busy} disabled={locked||needsReview} onPress={()=>{void run('blocked');}}>{t('Send problem to Management')}</Button>
+  <Button disabled={locked} onPress={()=>{setProblem(false);setMessage(null);}}>{t('Back to the job')}</Button>
  </Panel>;
 
  const visitFields=<>
-  {followup?null:<DateField label="Date visited" value={observed} onChange={setObserved} max={calendarDay} disabled={busy}/>}
-  <FormField note label="Visit note" value={notes} onChange={setNotes} disabled={busy}/>
+  {followup?null:<DateField label={t('Date visited')} value={observed} onChange={setObserved} max={calendarDay} disabled={busy}/>}
+  <FormField note label={t('Visit note')} value={notes} onChange={setNotes} disabled={busy}/>
  </>;
- const sitePhoto=<PhotoSlot title={followup?'4. Site photo':'Site photo'} uri={visitUri} empty="No site photo yet" preview="Removal or visit evidence preview" name="evidence photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>;
+ const sitePhoto=<PhotoSlot title={t(followup?'4. Site photo':'Site photo')} uri={visitUri} empty={t('No site photo yet')} preview={t('Removal or visit evidence preview')} name="evidence photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>;
 
  const workForm=<>
-  <Text accessibilityRole="header" style={styles.heading}>{followup?'Follow-up inspection':work.work_type==='inspection'?'Record your findings':'Record your work'}</Text>
-  {restoration&&<Panel><RadioOptions label="What did you finish?" options={(['both','removal',...(removalRecorded?['replanting'] as const:[])] as Completion['stage'][]).map(value=>[value,stageNames[value]] as const)} value={stage} onChange={setStage} disabled={busy}/></Panel>}
+  <Text accessibilityRole="header" style={styles.heading}>{t(followup?'Follow-up inspection':work.work_type==='inspection'?'Record your findings':'Record your work')}</Text>
+  {restoration&&<Panel><RadioOptions label={t('What did you finish?')} options={(['both','removal',...(removalRecorded?['replanting'] as const:[])] as Completion['stage'][]).map(value=>[value,t(stageNames[value])] as const)} value={stage} onChange={setStage} disabled={busy}/></Panel>}
   {followup&&<FollowupQuestions answers={{regrowth,condition,other,finding}} onChange={next=>{if('regrowth' in next)setRegrowth(next.regrowth);if('condition' in next)setCondition(next.condition);if('other' in next)setOther(next.other);if('finding' in next)setFinding(next.finding??null);}} photo={plantingPhoto} photoUri={plantingUri} initialPin={isElminaPoint(report)?report:null} disabled={locked}/>}
-  {work.work_type==='inspection'&&!followup&&<Panel title="1. Findings">
-   <FormField label="Inspected species" value={suggested} onChange={setSuggested} max={160} disabled={busy}/>
-   <RadioOptions label="What should happen next?" options={nextSteps} value={recommendation} onChange={setRecommendation} disabled={busy}/>
-   {(recommendation==='removal'||!!removalPlan)&&<FormField note label="Recommended removal plan" value={removalPlan} onChange={setRemovalPlan} disabled={busy}/>}
-   {(recommendation==='replanting'||recommendation==='removal'||!!replacementPlan)&&<FormField note label="Replacement recommendation" value={replacementPlan} onChange={setReplacementPlan} disabled={busy}/>}
-   <Text style={styles.hint}>Management approves the next plan before work begins.</Text>
+  {work.work_type==='inspection'&&!followup&&<Panel title={t('1. Findings')}>
+   <FormField label={t('Inspected species')} value={suggested} onChange={setSuggested} max={160} disabled={busy}/>
+   <RadioOptions label={t('What should happen next?')} options={translated(nextSteps,t)} value={recommendation} onChange={setRecommendation} disabled={busy}/>
+   {(recommendation==='removal'||!!removalPlan)&&<FormField note label={t('Recommended removal plan')} value={removalPlan} onChange={setRemovalPlan} disabled={busy}/>}
+   {(recommendation==='replanting'||recommendation==='removal'||!!replacementPlan)&&<FormField note label={t('Replacement recommendation')} value={replacementPlan} onChange={setReplacementPlan} disabled={busy}/>}
+   <Text style={styles.hint}>{t('Management approves the next plan before work begins.')}</Text>
   </Panel>}
-  {removes&&<Panel title="1. Removal">
-   <CheckField label="Removal completed as instructed" checked={confirmed} onChange={setConfirmed} disabled={busy}/>
-   <DateField label="Date removed" value={removed} onChange={setRemoved} max={calendarDay} disabled={busy}/>
-   <PhotoSlot title="Removal photo" uri={removalUri} empty="No removal photo yet" preview="Removal or visit evidence preview" name="removal photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>
+  {removes&&<Panel title={t('1. Removal')}>
+   <CheckField label={t('Removal completed as instructed')} checked={confirmed} onChange={setConfirmed} disabled={busy}/>
+   <DateField label={t('Date removed')} value={removed} onChange={setRemoved} max={calendarDay} disabled={busy}/>
+   <PhotoSlot title={t('Removal photo')} uri={removalUri} empty={t('No removal photo yet')} preview={t('Removal or visit evidence preview')} name="removal photo" disabled={locked} error={photo.error} onSelect={source=>{void photo.selectPhoto(source);}}/>
   </Panel>}
-  {plants&&<Panel title={`${plantingStep}. Planting`}>
-   <Fact label="Approved replacement">{work.replacement_species}</Fact>
-   <DateField label="Date planted" value={planted} onChange={setPlanted} max={calendarDay} disabled={busy}/>
-   <FormField numeric label="Quantity planted" value={quantity} onChange={setQuantity} disabled={busy}/>
-   <PhotoSlot title="Planting photo" uri={plantingUri} empty="No planting photo yet" preview="Replanting evidence preview" name="replanting photo" disabled={locked} error={plantingPhoto.error} onSelect={source=>{void plantingPhoto.selectPhoto(source);}}/>
+  {plants&&<Panel title={`${plantingStep}. ${t('Planting')}`}>
+   <Fact label={t('Approved replacement')}>{work.replacement_species}</Fact>
+   <DateField label={t('Date planted')} value={planted} onChange={setPlanted} max={calendarDay} disabled={busy}/>
+   <FormField numeric label={t('Quantity planted')} value={quantity} onChange={setQuantity} disabled={busy}/>
+   <PhotoSlot title={t('Planting photo')} uri={plantingUri} empty={t('No planting photo yet')} preview={t('Replanting evidence preview')} name="replanting photo" disabled={locked} error={plantingPhoto.error} onSelect={source=>{void plantingPhoto.selectPhoto(source);}}/>
   </Panel>}
-  {restoration&&stage==='removal'&&<Panel title="2. Planting">
-   <Text style={styles.text}>Planting stays open. Come back to this job when it is done.</Text>
-   <FormField note label="Why is planting pending?" value={pendingReason} onChange={setPendingReason} disabled={busy}/>
+  {restoration&&stage==='removal'&&<Panel title={t('2. Planting')}>
+   <Text style={styles.text}>{t('Planting stays open. Come back to this job when it is done.')}</Text>
+   <FormField note label={t('Why is planting pending?')} value={pendingReason} onChange={setPendingReason} disabled={busy}/>
   </Panel>}
-  {followup?<><Panel>{sitePhoto}</Panel><Panel title="5. What did you see?">{visitFields}</Panel></>
-   :<Panel title={`${visitStep}. Visit`}>{visitFields}{stage==='observation'&&sitePhoto}</Panel>}
+  {followup?<><Panel>{sitePhoto}</Panel><Panel title={t('5. What did you see?')}>{visitFields}</Panel></>
+   :<Panel title={`${visitStep}. ${t('Visit')}`}>{visitFields}{stage==='observation'&&sitePhoto}</Panel>}
   <View style={styles.actions}>
    <BeforeSending items={[...missing.check,...missing.required]}/>
    {showMessage}
-   <Button mode="contained" loading={busy} disabled={locked||!!missing.required.length} onPress={()=>{void run('send');}}>Send to Management</Button>
-   <Button disabled={locked||needsReview||!uri} onPress={()=>{void run('save');}}>Save draft</Button>
-   {!uri&&<Text style={styles.hint}>Add a photo to save a draft.</Text>}
+   <Button mode="contained" loading={busy} disabled={locked||!!missing.required.length} onPress={()=>{void run('send');}}>{t('Send to Management')}</Button>
+   <Button disabled={locked||needsReview||!uri} onPress={()=>{void run('save');}}>{t('Save draft')}</Button>
+   {!uri&&<Text style={styles.hint}>{t('Add a photo to save a draft.')}</Text>}
   </View>
  </>;
 
  return <View style={styles.body}>
-  {ended?<Panel title={name}><Button onPress={()=>setExpanded(false)}>Hide earlier job</Button></Panel>:<>
-   {followup&&<Notice><Text style={styles.bold}>Inspection only.</Text> Do not remove plants during this visit. Management must approve any removal.</Notice>}
+  {ended?<Panel title={t(name)}><Button onPress={()=>setExpanded(false)}>{t('Hide earlier job')}</Button></Panel>:<>
+   {followup&&<Notice><Text style={styles.bold}>{t('Inspection only.')}</Text> {t('Do not remove plants during this visit. Management must approve any removal.')}</Notice>}
    <StepStrip work={work}/>
    <JobSummary report={report} work={work} teamId={work.team_id}/>
   </>}
-  {followup&&!ended&&!!work.due_on&&(!dateLocked||work.status==='awaiting_verification')&&<View style={styles.row}><Glyph name="calendar"/><Text style={styles.date}>Visit date: {displayDate(work.due_on)} (Malaysia time)</Text></View>}
-  {(legacy||work.requires_reassignment)&&!ended&&<Notice>This earlier assignment is read-only. Management needs to assign an ecology job.</Notice>}
-  {!!work.verification&&<Panel title={work.status==='correction_requested'?'Management asked for changes':'Message from Management'}><Text style={styles.text}>{work.verification.notes}</Text></Panel>}
-  {work.status==='awaiting_verification'&&<Panel title="Sent to Management"><Text style={styles.text}>Management will review this evidence. You do not need to do anything now.</Text></Panel>}
+  {followup&&!ended&&!!work.due_on&&(!dateLocked||work.status==='awaiting_verification')&&<View style={styles.row}><Glyph name="calendar"/><Text style={styles.date}>{t('Visit date: {date} (Malaysia time)',{date:displayDate(work.due_on,language)})}</Text></View>}
+  {(legacy||work.requires_reassignment)&&!ended&&<Notice>{t('This earlier assignment is read-only. Management needs to assign an ecology job.')}</Notice>}
+  {!!work.verification&&<Panel title={t(work.status==='correction_requested'?'Management asked for changes':'Message from Management')}><Text style={styles.text}>{work.verification.notes}</Text></Panel>}
+  {work.status==='awaiting_verification'&&<Panel title={t('Sent to Management')}><Text style={styles.text}>{t('Management will review this evidence. You do not need to do anything now.')}</Text></Panel>}
   {dateLocked&&!ended&&work.status!=='awaiting_verification'&&<Panel>
-   <View style={styles.row}><Glyph name="lock"/><Text style={styles.lock}>{work.due_on?work.due_on<calendarDay?`Visit date passed on ${displayDate(work.due_on)}`:`Opens on ${displayDate(work.due_on)}`:'No visit date yet'}</Text></View>
-   <Text style={styles.text}>{!work.due_on||work.due_on<calendarDay?'Ask Management for a new visit date before you record findings.':'You can accept and record findings from that date (Malaysia time).'} The map and earlier work are open now.</Text>
+   <View style={styles.row}><Glyph name="lock"/><Text style={styles.lock}>{work.due_on?t(work.due_on<calendarDay?'Visit date passed on {date}':'Opens on {date}',{date:displayDate(work.due_on,language)}):t('No visit date yet')}</Text></View>
+   <Text style={styles.text}>{t(!work.due_on||work.due_on<calendarDay?'Ask Management for a new visit date before you record findings.':'You can accept and record findings from that date (Malaysia time).')} {t('The map and earlier work are open now.')}</Text>
   </Panel>}
 
   {ready&&!dateLocked&&work.status==='assigned'&&<>
    <SpeciesCard report={report} work={work}/><TaskCard work={work}/>{showMessage}
-   <Button mode="contained" loading={busy} disabled={locked||loading} onPress={()=>{void run('accept');}}>Accept job</Button>
+   <Button mode="contained" loading={busy} disabled={locked||loading} onPress={()=>{void run('accept');}}>{t('Accept job')}</Button>
   </>}
 
   {editable&&loading&&(message?showMessage:<ActivityIndicator color={colors.green}/>)}
   {editable&&!loading&&<>
    {inspecting&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}
-   {queued?<Panel title="Waiting to upload"><Text style={styles.text}>Evidence saved for retry. Wait for the upload receipt.</Text>{showMessage}<Button onPress={()=>router.push('/drafts')}>Open drafts and uploads</Button></Panel>:<>
-    {!!saved&&saved.revision!==work.revision&&<Panel title="Check your saved evidence"><Text accessibilityLiveRegion="polite" style={styles.text}>This job changed after the evidence was saved. Check the current instructions, photo, dates and notes.</Text>
-     {!!saved.planted_species&&<Fact label="Saved planting species">{saved.planted_species}</Fact>}
-     <CheckField boxed label="I reviewed this evidence against the current job instructions" checked={reviewed} onChange={setReviewed} disabled={busy}/></Panel>}
+   {queued?<Panel title={t('Waiting to upload')}><Text style={styles.text}>{t('Evidence saved for retry. Wait for the upload receipt.')}</Text>{showMessage}<Button onPress={()=>router.push('/drafts')}>{t('Open drafts and uploads')}</Button></Panel>:<>
+    {!!saved&&saved.revision!==work.revision&&<Panel title={t('Check your saved evidence')}><Text accessibilityLiveRegion="polite" style={styles.text}>{t('This job changed after the evidence was saved. Check the current instructions, photo, dates and notes.')}</Text>
+     {!!saved.planted_species&&<Fact label={t('Saved planting species')}>{saved.planted_species}</Fact>}
+     <CheckField boxed label={t('I reviewed this evidence against the current job instructions')} checked={reviewed} onChange={setReviewed} disabled={busy}/></Panel>}
     {showWork&&!inspecting&&!followup&&<InstructionsCard work={work}/>}
     {problem?problemForm:<>
      {showWork&&workForm}
-     {inspecting&&!showWork&&<Text style={styles.hint}>After you send the inspection result, you can record your work here.</Text>}
+     {inspecting&&!showWork&&<Text style={styles.hint}>{t('After you send the inspection result, you can record your work here.')}</Text>}
      <View style={styles.links}>
-      {inspecting&&!showWork&&<Button mode="text" onPress={()=>setEarly(true)}>Prepare a work draft now</Button>}
-      <Button mode="text" textColor={styles.problem.color} disabled={locked} onPress={()=>{setProblem(true);setMessage(null);}}>Report a problem</Button>
+      {inspecting&&!showWork&&<Button mode="text" onPress={()=>setEarly(true)}>{t('Prepare a work draft now')}</Button>}
+      <Button mode="text" textColor={styles.problem.color} disabled={locked} onPress={()=>{setProblem(true);setMessage(null);}}>{t('Report a problem')}</Button>
      </View>
     </>}
    </>}
   </>}
-  {!!saved&&!editable&&<Panel title="Saved evidence draft"><Text style={styles.text}>{saved.notes}</Text><Text style={styles.text}>Date visited: {displayDate(saved.observed_on)}</Text>{!!restored?.uris[0]&&<Image source={{uri:restored.uris[0]}} resizeMode="contain" style={styles.photo} accessibilityLabel="Saved evidence preview"/>}<Text style={styles.hint}>Your local draft has been kept.</Text></Panel>}
+  {!!saved&&!editable&&<Panel title={t('Saved evidence draft')}><Text style={styles.text}>{saved.notes}</Text><Text style={styles.text}>{t('Date visited: {date}',{date:displayDate(saved.observed_on,language)})}</Text>{!!restored?.uris[0]&&<Image source={{uri:restored.uris[0]}} resizeMode="contain" style={styles.photo} accessibilityLabel={t('Saved evidence preview')}/>}<Text style={styles.hint}>{t('Your local draft has been kept.')}</Text></Panel>}
 
   <ReportLocationMap point={point} location={work.inspection?.location}/>
   {!!work.inspection&&!followup&&!(editable&&inspecting)&&<InspectionResultForm work={work} report={report} onUpdate={onUpdate}/>}

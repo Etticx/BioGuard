@@ -1,4 +1,6 @@
+import type { Language, Translate } from '../i18n';
 import { displayDate } from './displayDate';
+import { plantName as nameIn } from './plantNames';
 import type { Completion, FieldReport, WorkItem } from './reportContract';
 
 const ended = new Set(['verified', 'cancelled']);
@@ -41,6 +43,15 @@ export function plantName(report: FieldReport, approved?: string | null): PlantN
     return { name: known ? common : approved, scientific: known ? approved : '', confirmed: true };
   }
   return { name: common || suggested || 'Plant to be reviewed', scientific: common ? suggested : '', confirmed: false };
+}
+
+/** The plant's name in the chosen language. A name that Management typed stays as typed. */
+export function shownPlant(report: FieldReport, approved: string | null | undefined, language: Language, t: Translate): PlantName {
+  const plant = plantName(report, approved), prediction = report.prediction;
+  // An approved name is the AI's own only when it matched the scientific name.
+  if (plant.confirmed && !plant.scientific) return plant;
+  if (prediction && plant.name === prediction.common_name) return { ...plant, name: nameIn(prediction, language) };
+  return prediction ? plant : { ...plant, name: t(plant.name) };
 }
 
 /** The first photo of the sighting itself, never a photo of the work. */

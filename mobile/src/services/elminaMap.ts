@@ -1,3 +1,4 @@
+import type {Language} from '../i18n';
 import config from './elmina-map-config.json';
 export const ELMINA_MAP_ID='elmina-lakeside-v1' as const;
 export type GeoPoint={latitude:number;longitude:number};
@@ -11,9 +12,9 @@ export function decodeMapMessage(value:unknown):ElminaMessage|null{
  if(!value||typeof value!=='object')return null;const p=value as ElminaMessage;
  return ['bioguard:map-ready','bioguard:map-point'].includes(p.type)&&p.map_id===ELMINA_MAP_ID&&isElminaPoint(p)?p:null;
 }
-export function elminaMapUrl(base:string,origin:string|undefined,mode:'picker'|'view',initial?:GeoPoint|null){
+export function elminaMapUrl(base:string,origin:string|undefined,mode:'picker'|'view',initial?:GeoPoint|null,language:Language='en'){
  const url=new URL(base.replace(/\/$/,'')+'/maps/elmina',origin);
- url.searchParams.set('mode',mode);if(origin)url.searchParams.set('parent_origin',new URL(origin).origin);
+ url.searchParams.set('mode',mode);url.searchParams.set('lang',language);if(origin)url.searchParams.set('parent_origin',new URL(origin).origin);
  if(isElminaPoint(initial)){url.searchParams.set('latitude',String(initial.latitude));url.searchParams.set('longitude',String(initial.longitude));}
  return url.href;
 }

@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { joinList } from '../services/workVisit';
+import { useTranslate, type Translate } from '../i18n';
 import { colors } from '../theme';
 import { ActionButton } from './ActionButton';
 import { Glyph } from './Glyph';
@@ -9,20 +9,25 @@ import { TextField } from './TextField';
 
 export type VisitMessage = { text: string; good?: boolean } | null;
 
-/** One evidence photo with its state and both ways to add it. */
+/** Options with their labels in the chosen language. The values stay the same. */
+export const translated = <T extends string>(options: readonly (readonly [T, string])[], t: Translate) => options.map(([value, label]) => [value, t(label)] as const);
+
+/** One evidence photo with its state and both ways to add it. The caller translates the words, except `name`,
+ * which stays English because it is part of the button names below. */
 export function PhotoSlot({ title, uri, empty, preview, name, disabled, error, onSelect }: {
   title: string; uri?: string; empty: string; preview: string; name: string; disabled: boolean; error?: string | null;
   onSelect: (source: 'camera' | 'gallery') => void;
 }) {
+  const t = useTranslate();
   return <View style={styles.group}>
-    <View style={styles.between}><Text style={styles.heading}>{title}</Text><StatusChip tone={uri ? 'green' : 'warning'}>{uri ? 'Added' : 'Needed'}</StatusChip></View>
+    <View style={styles.between}><Text style={styles.heading}>{title}</Text><StatusChip tone={uri ? 'green' : 'warning'}>{t(uri ? 'Added' : 'Needed')}</StatusChip></View>
     {uri ? <Image source={{ uri }} resizeMode="contain" style={styles.photo} accessibilityLabel={preview} />
       : <View style={[styles.photo, styles.empty]}><Text style={styles.emptyText}>{empty}</Text></View>}
     <View style={styles.pair}>
-      <ActionButton style={styles.half} compact disabled={disabled} accessibilityLabel={`Take ${name}`} onPress={() => onSelect('camera')}>Take photo</ActionButton>
-      <ActionButton style={styles.half} compact disabled={disabled} accessibilityLabel={`Choose ${name}`} onPress={() => onSelect('gallery')}>Choose photo</ActionButton>
+      <ActionButton style={styles.half} compact disabled={disabled} accessibilityLabel={t(`Take ${name}`)} onPress={() => onSelect('camera')}>{t('Take photo')}</ActionButton>
+      <ActionButton style={styles.half} compact disabled={disabled} accessibilityLabel={t(`Choose ${name}`)} onPress={() => onSelect('gallery')}>{t('Choose photo')}</ActionButton>
     </View>
-    {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+    {!!error && <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text>}
   </View>;
 }
 
@@ -35,16 +40,20 @@ export function FormField({ label, value, onChange, note = false, numeric = fals
 
 /** Says what is still missing before a visit can be sent. */
 export function BeforeSending({ items }: { items: string[] }) {
+  const t = useTranslate();
   if (!items.length) return null;
-  return <View accessibilityLiveRegion="polite"><Notice><Text style={styles.bold}>Before you send:</Text> {joinList(items)}.</Notice></View>;
+  const words = items.map(item => t(item));
+  const list = words.length < 2 ? words[0] : `${words.slice(0, -1).join(', ')} ${t('and')} ${words.at(-1)}`;
+  return <View accessibilityLiveRegion="polite"><Notice><Text style={styles.bold}>{t('Before you send:')}</Text> {list}.</Notice></View>;
 }
 
 /** A result in plain sight. Good news is green, a failure is red. */
 export function VisitMessageView({ message }: { message: VisitMessage }) {
+  const t = useTranslate();
   if (!message) return null;
   return <View accessibilityLiveRegion="polite" style={[styles.message, !message.good && styles.bad]}>
     <Glyph name={message.good ? 'check' : 'info'} color={message.good ? colors.green : styles.error.color} />
-    <Text style={[styles.messageText, !message.good && styles.error]}>{message.text}</Text>
+    <Text style={[styles.messageText, !message.good && styles.error]}>{t(message.text)}</Text>
   </View>;
 }
 

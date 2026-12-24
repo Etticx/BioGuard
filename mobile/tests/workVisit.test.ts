@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { currentWork, dueLine, eventDay, firstReportPhoto, jobFlow, joinList, malaysiaDay, missingEvidence, missingInspection, plantName, taskSteps, type VisitAnswers } from '../src/services/workVisit';
+import { currentWork, dueLine, eventDay, firstReportPhoto, jobFlow, joinList, malaysiaDay, missingEvidence, missingInspection, plantName, shownPlant, taskSteps, type VisitAnswers } from '../src/services/workVisit';
 import type { FieldReport, WorkItem } from '../src/services/reportContract';
 
 const work = (value: Partial<WorkItem> = {}) => ({ status: 'accepted', work_type: 'restoration', team_id: 'eco', due_on: '2026-12-23', overdue: false, ...value } as WorkItem);
@@ -89,4 +89,13 @@ test('follow-up and inspection findings list missing answers', () => {
 test('missing items read as one sentence', () => {
   assert.equal(joinList(['a']), 'a');
   assert.equal(joinList(['a', 'b', 'c']), 'a, b and c');
+});
+
+test('a plant name typed by Management is not replaced in Malay', () => {
+  const report = { prediction: { common_name: 'Touch-me-not', predicted_species: 'Mimosa pudica' } } as FieldReport;
+  const t = (text: string) => text;
+  assert.equal(shownPlant(report, 'Touch-me-not', 'ms', t).name, 'Touch-me-not');
+  assert.equal(shownPlant(report, 'Mimosa pudica', 'ms', t).name, 'Semalu');
+  assert.equal(shownPlant(report, null, 'ms', t).name, 'Semalu');
+  assert.equal(shownPlant(report, 'Mimosa pudica', 'en', t).name, 'Touch-me-not');
 });

@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { monthGrid, shiftMonth } from '../services/calendar';
 import { displayDate } from '../services/displayDate';
 import { today } from '../services/reportContract';
+import { useLanguage, useTranslate } from '../i18n';
 import { colors } from '../theme';
 import { ActionButton } from './ActionButton';
 import { Glyph } from './Glyph';
@@ -12,38 +13,39 @@ import { Glyph } from './Glyph';
 export function DateField({ label, value, onChange, max, disabled = false }: {
   label: string; value: string; onChange: (value: string) => void; max?: string; disabled?: boolean;
 }) {
+  const t = useTranslate(), language = useLanguage();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState({ year: 2026, month: 1 });
   function show() {
     const [year, month] = (/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(value) ? value : today()).split('-').map(Number);
     setShown({ year, month }); setOpen(true);
   }
-  const title = displayDate(`${shown.year}-${String(shown.month).padStart(2, '0')}-01`).slice(2);
+  const title = displayDate(`${shown.year}-${String(shown.month).padStart(2, '0')}-01`, language).slice(2);
   return <View style={styles.group}>
     <Text style={styles.label}>{label}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${displayDate(value) || 'not set'}. Change date`}
+    <Pressable accessibilityRole="button" accessibilityLabel={value ? t('{label}, {date}. Change date', { label, date: displayDate(value, language) }) : t('{label}, not set. Change date', { label })}
       accessibilityState={{ disabled }} disabled={disabled} onPress={show} style={[styles.field, disabled && styles.disabled]}>
-      <Text style={styles.value}>{displayDate(value) || 'Choose a date'}</Text><Glyph name="calendar" size={22} />
+      <Text style={styles.value}>{displayDate(value, language) || t('Choose a date')}</Text><Glyph name="calendar" size={22} />
     </Pressable>
     <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
       <View style={styles.backdrop}><View style={styles.sheet} accessibilityViewIsModal>
         <Text accessibilityRole="header" style={styles.heading}>{label}</Text>
         <View style={styles.months}>
-          <ActionButton compact style={styles.step} accessibilityLabel="Previous month" onPress={() => setShown(shiftMonth(shown.year, shown.month, -1))}>‹</ActionButton>
+          <ActionButton compact style={styles.step} accessibilityLabel={t('Previous month')} onPress={() => setShown(shiftMonth(shown.year, shown.month, -1))}>‹</ActionButton>
           <Text style={styles.month} accessibilityLiveRegion="polite">{title}</Text>
-          <ActionButton compact style={styles.step} accessibilityLabel="Next month" onPress={() => setShown(shiftMonth(shown.year, shown.month, 1))}>›</ActionButton>
+          <ActionButton compact style={styles.step} accessibilityLabel={t('Next month')} onPress={() => setShown(shiftMonth(shown.year, shown.month, 1))}>›</ActionButton>
         </View>
-        <View style={styles.week}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <Text key={day} style={styles.weekday}>{day}</Text>)}</View>
+        <View style={styles.week}>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <Text key={day} style={styles.weekday}>{t(day)}</Text>)}</View>
         {monthGrid(shown.year, shown.month).map((week, index) => <View key={index} style={styles.week}>{week.map((day, cell) => {
           if (!day) return <View key={cell} style={styles.day} />;
           const selected = day === value, blocked = !!max && day > max;
-          return <Pressable key={cell} accessibilityRole="button" accessibilityLabel={displayDate(day)}
+          return <Pressable key={cell} accessibilityRole="button" accessibilityLabel={displayDate(day, language)}
             accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
             onPress={() => { onChange(day); setOpen(false); }} style={[styles.day, selected && styles.selected]}>
             <Text style={[styles.dayText, blocked && styles.blocked, selected && styles.selectedText]}>{Number(day.slice(8))}</Text>
           </Pressable>;
         })}</View>)}
-        <ActionButton onPress={() => setOpen(false)}>Close calendar</ActionButton>
+        <ActionButton onPress={() => setOpen(false)}>{t('Close calendar')}</ActionButton>
       </View></View>
     </Modal>
   </View>;

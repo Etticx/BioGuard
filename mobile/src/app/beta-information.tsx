@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { ScreenShell } from '../components/ScreenShell';
 import { Panel } from '../components/Surface';
 import { colors } from '../theme';
+import { useTranslate } from '../i18n';
 
 const sections = [
   { title: 'What this is', text: ['This is a private test of BioGuard. Management reviews sightings and assigns an Ecology team. Removal and replanting need approval from Management.'] },
@@ -14,9 +15,10 @@ const sections = [
 ];
 
 export default function BetaInformation() {
-  return <ScreenShell title="About this beta" onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
-    <View style={styles.body}>{sections.map(section => <Panel key={section.title} title={section.title}>
-      {section.text.map(text => <Text key={text} style={styles.text}>{text}</Text>)}</Panel>)}</View>
+  const t = useTranslate();
+  return <ScreenShell title={t('About this beta')} onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
+    <View style={styles.body}>{sections.map(section => <Panel key={section.title} title={t(section.title)}>
+      {section.text.map(text => <Text key={text} style={styles.text}>{t(text)}</Text>)}</Panel>)}</View>
   </ScreenShell>;
 }
 const styles = StyleSheet.create({ body: { gap: 16 }, text: { fontSize: 16, lineHeight: 24, color: colors.text } });

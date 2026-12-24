@@ -1,8 +1,9 @@
 import {useEffect,useRef} from 'react';
+import {useLanguage,useTranslate} from '../i18n';
 import {base} from '../services/reports';
 import {decodeMapMessage,elminaMapUrl,ELMINA_MAP_ID,type ElminaMapProps} from '../services/elminaMap';
 export function ElminaMap({initial,onPoint,onReady,onError,mode='picker'}:ElminaMapProps){
- const frame=useRef<HTMLIFrameElement>(null);const url=elminaMapUrl(base,window.location.origin,mode,initial);
+ const t=useTranslate(),language=useLanguage();const frame=useRef<HTMLIFrameElement>(null);const url=elminaMapUrl(base,window.location.origin,mode,initial,language);
  useEffect(()=>{
   let ready=false;const timer=setTimeout(()=>{if(!ready)onError('The map could not load. Check your connection and retry.');},25000);
   const receive=(event:MessageEvent)=>{
@@ -13,5 +14,5 @@ export function ElminaMap({initial,onPoint,onReady,onError,mode='picker'}:Elmina
   };
   window.addEventListener('message',receive);return()=>{clearTimeout(timer);window.removeEventListener('message',receive);};
  },[url,onPoint,onReady,onError]);
- return <iframe ref={frame} title="Elmina Lakeside plant location map" src={url} referrerPolicy="strict-origin-when-cross-origin" style={{width:'100%',height:'100%',border:0,display:'block'}} onError={()=>onError('Could not open the map. Check your backend connection.')}/>;
+ return <iframe ref={frame} title={t('Elmina Lakeside plant location map')} src={url} referrerPolicy="strict-origin-when-cross-origin" style={{width:'100%',height:'100%',border:0,display:'block'}} onError={()=>onError('Could not open the map. Check your backend connection.')}/>;
 }

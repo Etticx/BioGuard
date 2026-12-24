@@ -25,9 +25,11 @@ import { resultPresentation } from '../services/resultPresentation';
 import { TeamSignIn } from './TeamSignIn';
 import { ReportNotSent, ReportSent } from './ReportSent';
 import { ScreenShell } from './ScreenShell';
+import { plantName } from '../services/plantNames';
+import { useLanguage, useTranslate } from '../i18n';
 import { RequestError } from '../services/requestErrors';
 export function ReportForm({uri,prediction,initial,onDone,onCancel}:{uri:string;prediction:Identification|null;initial?:Draft;onDone:()=>void;onCancel:()=>void}){
- const {session,endSession}=useTeamSession();const overview=useIdentification();const original=initial?.details as ReportDetails|undefined;
+ const t=useTranslate(),language=useLanguage();const {session,endSession}=useTeamSession();const overview=useIdentification();const original=initial?.details as ReportDetails|undefined;
  const [site,setSite]=useState(original?.site??'');const [siteId,setSiteId]=useState(original?.site_id??'');const [blockId,setBlockId]=useState(original?.block_id??'');const [catalog,setCatalog]=useState<Catalog>({sites:[],blocks:[]});
  const [landmark,setLandmark]=useState(original?.landmark??'');const [extent,setExtent]=useState<Extent>(original?.extent??'unsure');const [notes,setNotes]=useState(original?.notes??'');const [date,setDate]=useState(original?.observed_on??today());const [questioned,setQuestioned]=useState(original?.identification_questioned??false);
  const [mapPoint,setMapPoint]=useState<GeoPoint|null>(original?.location_mode==='osm'&&isElminaPoint(original)?{latitude:original.latitude,longitude:original.longitude}:null);const [pickerOpen,setPickerOpen]=useState(false);
@@ -43,39 +45,39 @@ export function ReportForm({uri,prediction,initial,onDone,onCancel}:{uri:string;
   pending.current=true;setBusy(true);setError('');try{await persist('queued');try{setReceipt(await sendDraft(session,requestKey));}catch(failure){setQueued(true);setRejected(failure instanceof RequestError&&failure.status>=400&&failure.status<500);if(failure instanceof SessionExpired)endSession(session);setError(failure instanceof Error?failure.message:'Not sent yet. Retry from Drafts.');}}catch{setError('Could not save your report for upload. Check device storage.');}finally{pending.current=false;setBusy(false);}}
  if(receipt)return <ReportSent reference={receipt.reference} onView={onDone}/>;
  if(queued)return <ReportNotSent reason={error} rejected={rejected} signedOut={!session} onView={onDone}/>;
- if(!session||session.user.must_change_password)return <ScreenShell><View style={styles.body}><TeamSignIn/><ActionButton onPress={onCancel}>Back</ActionButton></View></ScreenShell>;
+ if(!session||session.user.must_change_password)return <ScreenShell><View style={styles.body}><TeamSignIn/><ActionButton onPress={onCancel}>{t('Back')}</ActionButton></View></ScreenShell>;
  const suggestion=prediction&&resultPresentation(prediction);
- return <ScreenShell title="Report sighting" onBack={onCancel} backDisabled={busy}><View style={styles.body}>
- <Panel title="Plant"><View style={styles.plant}><Image source={{uri}} style={styles.thumbnail} resizeMode="cover" accessibilityLabel="Sighting photo"/>
-   <View style={styles.plantText}><Text style={styles.name}>{prediction?.common_name??'Plant to be reviewed'}</Text>
-    {prediction&&suggestion?<><Text style={styles.scientific}>{prediction.predicted_species}</Text><Text style={styles.hint}>{suggestion.matchLabel} · {suggestion.confidence}</Text></>
-     :<Text style={styles.hint}>Management will identify this plant.</Text>}</View></View>
-  {prediction&&<CheckField label="I'm not sure the AI is right" checked={questioned} onChange={setQuestioned} disabled={busy}/>}
+ return <ScreenShell title={t('Report sighting')} onBack={onCancel} backDisabled={busy}><View style={styles.body}>
+ <Panel title={t('Plant')}><View style={styles.plant}><Image source={{uri}} style={styles.thumbnail} resizeMode="cover" accessibilityLabel={t('Sighting photo')}/>
+   <View style={styles.plantText}><Text style={styles.name}>{prediction?plantName(prediction,language):t('Plant to be reviewed')}</Text>
+    {prediction&&suggestion?<><Text style={styles.scientific}>{prediction.predicted_species}</Text><Text style={styles.hint}>{t(suggestion.matchLabel)} · {suggestion.confidence}</Text></>
+     :<Text style={styles.hint}>{t('Management will identify this plant.')}</Text>}</View></View>
+  {prediction&&<CheckField label={t("I'm not sure the AI is right")} checked={questioned} onChange={setQuestioned} disabled={busy}/>}
  </Panel>
- <Panel title="Where">
-  {(catalog.sites.length>0||!!siteId)&&<SelectField label="Site" value={siteId} disabled={busy} options={[{value:'',label:'Other site'},...catalog.sites.map(item=>({value:item.id,label:item.name}))]} onChange={id=>{setSiteId(id);setBlockId('');setSite(catalog.sites.find(item=>item.id===id)?.name??'');}}/>}
-  {!siteId&&<TextField label="Site or block" value={site} onChangeText={setSite} maxLength={100} disabled={busy}/>}
-  {siteId&&(!!blockId||catalog.blocks.some(item=>item.site_id===siteId))&&<SelectField label="Block (optional)" value={blockId} disabled={busy} options={[{value:'',label:'No block'},...catalog.blocks.filter(item=>item.site_id===siteId).map(item=>({value:item.id,label:item.name}))]} onChange={setBlockId}/>}
-  <TextField label="Nearby landmark" value={landmark} onChangeText={setLandmark} maxLength={200} disabled={busy}/>
-  <View style={styles.location}><Text style={styles.label}>Plant location</Text>
-   {mapPoint?<View style={styles.pinned}><Glyph name="check" size={20}/><Text style={styles.pinnedText}>Location pinned</Text></View>
-    :<Text style={styles.hint}>{original?.demo_pin?'This older draft used a picture map. Pin the plant again on the live map.':'Pin where the plant was found.'}</Text>}
-   <ActionButton disabled={busy} icon={({size,color})=><Glyph name="pin" size={size} color={color}/>} onPress={()=>setPickerOpen(true)}>{mapPoint?'Change pin':'Pin plant location'}</ActionButton></View>
+ <Panel title={t('Where')}>
+  {(catalog.sites.length>0||!!siteId)&&<SelectField label={t('Site')} value={siteId} disabled={busy} options={[{value:'',label:t('Other site')},...catalog.sites.map(item=>({value:item.id,label:item.name}))]} onChange={id=>{setSiteId(id);setBlockId('');setSite(catalog.sites.find(item=>item.id===id)?.name??'');}}/>}
+  {!siteId&&<TextField label={t('Site or block')} value={site} onChangeText={setSite} maxLength={100} disabled={busy}/>}
+  {siteId&&(!!blockId||catalog.blocks.some(item=>item.site_id===siteId))&&<SelectField label={t('Block (optional)')} value={blockId} disabled={busy} options={[{value:'',label:t('No block')},...catalog.blocks.filter(item=>item.site_id===siteId).map(item=>({value:item.id,label:item.name}))]} onChange={setBlockId}/>}
+  <TextField label={t('Nearby landmark')} value={landmark} onChangeText={setLandmark} maxLength={200} disabled={busy}/>
+  <View style={styles.location}><Text style={styles.label}>{t('Plant location')}</Text>
+   {mapPoint?<View style={styles.pinned}><Glyph name="check" size={20}/><Text style={styles.pinnedText}>{t('Location pinned')}</Text></View>
+    :<Text style={styles.hint}>{t(original?.demo_pin?'This older draft used a picture map. Pin the plant again on the live map.':'Pin where the plant was found.')}</Text>}
+   <ActionButton disabled={busy} icon={({size,color})=><Glyph name="pin" size={size} color={color}/>} onPress={()=>setPickerOpen(true)}>{t(mapPoint?'Change pin':'Pin plant location')}</ActionButton></View>
  </Panel>
- <Panel title="Details">
-  <RadioOptions label="How much is there?" columns={2} options={amounts} value={extent} onChange={setExtent} disabled={busy}/>
-  <DateField label="Date seen" value={date} max={today()} onChange={setDate} disabled={busy}/>
-  <TextField label="Note (optional)" value={notes} onChangeText={setNotes} maxLength={1200} multiline disabled={busy}/>
-  {overviewUri&&<Image source={{uri:overviewUri}} style={styles.overview} accessibilityLabel="Overview photo" resizeMode="contain"/>}
-  <ActionButton disabled={busy||overview.selecting} icon={({size,color})=><Glyph name="gallery" size={size} color={color}/>} onPress={()=>{void overview.selectPhoto('gallery');}}>{overviewUri?'Change overview photo':'Add overview photo (optional)'}</ActionButton>
+ <Panel title={t('Details')}>
+  <RadioOptions label={t('How much is there?')} columns={2} options={amounts.map(([key,label])=>[key,t(label)] as const)} value={extent} onChange={setExtent} disabled={busy}/>
+  <DateField label={t('Date seen')} value={date} max={today()} onChange={setDate} disabled={busy}/>
+  <TextField label={t('Note (optional)')} value={notes} onChangeText={setNotes} maxLength={1200} multiline disabled={busy}/>
+  {overviewUri&&<Image source={{uri:overviewUri}} style={styles.overview} accessibilityLabel={t('Overview photo')} resizeMode="contain"/>}
+  <ActionButton disabled={busy||overview.selecting} icon={({size,color})=><Glyph name="gallery" size={size} color={color}/>} onPress={()=>{void overview.selectPhoto('gallery');}}>{t(overviewUri?'Change overview photo':'Add overview photo (optional)')}</ActionButton>
  </Panel>
  {pickerOpen&&<DemoLocationPicker initial={mapPoint} onCancel={()=>setPickerOpen(false)} onDone={pin=>{setMapPoint(pin);setPickerOpen(false);setError('');}}/>}
- <View style={styles.send}>{!!(error||overview.error)&&<Text accessibilityLiveRegion="assertive" style={styles.error}>{error||overview.error}</Text>}
-  {!mapPoint&&<Text style={styles.reason}>Pin the plant location to submit.</Text>}
-  <ActionButton mode="contained" loading={busy} disabled={busy||overview.selecting||!mapPoint} onPress={()=>{void submit();}}>Submit report</ActionButton>
-  <Text style={styles.note}>Submitting saves these photos and details for Management to review.</Text>
-  <ActionButton mode="text" disabled={busy} onPress={()=>{setBusy(true);void persist('saved').then(()=>router.replace('/drafts')).catch(()=>setError('Could not save draft.')).finally(()=>setBusy(false));}}>Save and finish later</ActionButton>
-  <Text accessibilityLiveRegion="polite" style={styles.note}>{saved||'A draft will be saved on this device.'}</Text></View></View></ScreenShell>;
+ <View style={styles.send}>{!!(error||overview.error)&&<Text accessibilityLiveRegion="assertive" style={styles.error}>{t(error||overview.error||'')}</Text>}
+  {!mapPoint&&<Text style={styles.reason}>{t('Pin the plant location to submit.')}</Text>}
+  <ActionButton mode="contained" loading={busy} disabled={busy||overview.selecting||!mapPoint} onPress={()=>{void submit();}}>{t('Submit report')}</ActionButton>
+  <Text style={styles.note}>{t('Submitting saves these photos and details for Management to review.')}</Text>
+  <ActionButton mode="text" disabled={busy} onPress={()=>{setBusy(true);void persist('saved').then(()=>router.replace('/drafts')).catch(()=>setError('Could not save draft.')).finally(()=>setBusy(false));}}>{t('Save and finish later')}</ActionButton>
+  <Text accessibilityLiveRegion="polite" style={styles.note}>{t(saved||'A draft will be saved on this device.')}</Text></View></View></ScreenShell>;
 }
 const amounts:[Extent,string][]=[['one','One plant'],['few','A few plants'],['patch','A patch'],['unsure','Not sure']];
 const styles=StyleSheet.create({body:{gap:16},plant:{flexDirection:'row',alignItems:'center',gap:14},thumbnail:{width:88,height:88,borderRadius:12},plantText:{flex:1,gap:2},

@@ -8,17 +8,19 @@ import { Text } from 'react-native-paper';
 import { useTeamSession } from '../hooks/useTeamSession';
 
 import { ActionButton as Button } from './ActionButton';
+import { LanguageSwitch } from './LanguageSwitch';
 import { PasswordChange } from './PasswordChange';
 import { TextField } from './TextField';
 
 import { base, signIn } from '../services/reports';
 
 import { colors } from '../theme';
+import { useTranslate } from '../i18n';
 import { canonicalWebEntry } from '../services/roleAccess';
 
 export function TeamSignIn() {
 
-  const { session, setSession, restoring } = useTeamSession();
+  const { session, setSession, restoring } = useTeamSession(), t = useTranslate();
 
   const [username, setUsername] = useState(''); const [password, setPassword] = useState('');
 
@@ -42,31 +44,33 @@ export function TeamSignIn() {
 
   if(!restoring && !session && pathname !== '/')return <Redirect href="/"/>;
 
-  if(entry)return <Text>Opening BioGuard sign in…</Text>;
+  if(entry)return <Text>{t('Opening BioGuard sign in…')}</Text>;
 
-  if(restoring)return <Text>Opening your team session…</Text>;
+  if(restoring)return <Text>{t('Opening your team session…')}</Text>;
 
   if(session?.user.must_change_password)return <PasswordChange/>;
 
   return <View style={styles.body}>
 
-    <View style={styles.intro}><Text accessibilityRole="header" style={styles.title}>Sign in to BioGuard</Text>
+    <LanguageSwitch />
 
-      <Text style={styles.hint}>Report and track invasive plant sightings.</Text></View>
+    <View style={styles.intro}><Text accessibilityRole="header" style={styles.title}>{t('Sign in to BioGuard')}</Text>
 
-    <TextField label="Username" value={username} onChangeText={setUsername}
+      <Text style={styles.hint}>{t('Report and track invasive plant sightings.')}</Text></View>
+
+    <TextField label={t('Username')} value={username} onChangeText={setUsername}
 
       autoCapitalize="none" autoCorrect={false} autoComplete="username" disabled={busy} />
 
-    <TextField label="Password" value={password} onChangeText={setPassword}
+    <TextField label={t('Password')} value={password} onChangeText={setPassword}
 
       secureTextEntry autoComplete="current-password" disabled={busy} onSubmitEditing={() => { void submit(); }} />
 
-    {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+    {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{t(error)}</Text> : null}
 
     <Button mode="contained" disabled={busy || !username.trim() || !password} loading={busy}
 
-      onPress={() => { void submit(); }}>Sign in</Button>
+      onPress={() => { void submit(); }}>{t('Sign in')}</Button>
 
   </View>;
 
