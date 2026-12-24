@@ -4,6 +4,7 @@ import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useIdentification } from '../hooks/useIdentification';
 import { useTeamSession } from '../hooks/useTeamSession';
+import { useLanguage, useTranslate } from '../i18n';
 import { reportStatuses, type FieldReport } from '../services/reportContract';
 import { addInformation, getReports, SessionExpired } from '../services/reports';
 import { ecologyJobGroup, statusTone, type EcologyJobGroup } from '../services/ecologyJobs';
@@ -32,6 +33,7 @@ const emptyHints: Record<EcologyJobGroup, string> = {
 const pageSize = 20;
 
 export function TeamReports({ onBack, initialReportId, draftId, home = false }: { onBack: () => void; initialReportId?: string; draftId?: string; home?: boolean }) {
+  const t = useTranslate(), language = useLanguage();
   const { session, endSession } = useTeamSession();
   const [reports, setReports] = useState<FieldReport[]>([]), [selected, setSelected] = useState<FieldReport | null>(null);
   const [group, setGroup] = useState<EcologyJobGroup>('active'), [limit, setLimit] = useState(pageSize);
@@ -89,55 +91,55 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
 
   return <View style={styles.body}>
     <View style={styles.top}>
-      {(!home || !!selected) && <Pressable accessibilityRole="button" accessibilityLabel="Back" accessibilityState={{ disabled: sending }} disabled={sending} onPress={goBack} style={styles.back}><Glyph name="back" /></Pressable>}
-      <Text accessibilityRole="header" style={[styles.title, !!selected && styles.detailTitle]}>{title}</Text>
+      {(!home || !!selected) && <Pressable accessibilityRole="button" accessibilityLabel={t('Back')} accessibilityState={{ disabled: sending }} disabled={sending} onPress={goBack} style={styles.back}><Glyph name="back" /></Pressable>}
+      <Text accessibilityRole="header" style={[styles.title, !!selected && styles.detailTitle]}>{t(title)}</Text>
       {(ecology ? home && !selected : !home) && <AccountActions disabled={sending} />}
     </View>
     {!!loadError && <View style={styles.group}><VisitMessageView message={{ text: loadError }} />
-      <Button mode={loaded ? 'outlined' : 'contained'} loading={loading} disabled={loading || sending} onPress={() => { void refresh(); }}>Try again</Button></View>}
+      <Button mode={loaded ? 'outlined' : 'contained'} loading={loading} disabled={loading || sending} onPress={() => { void refresh(); }}>{t('Try again')}</Button></View>}
     <VisitMessageView message={error ? { text: error } : null} />
 
     {selected ? <>
       {ecology ? <>
         {!open && <><JobSummary report={selected} work={currentWork(selected, teamId)} teamId={teamId} /><SpeciesCard report={selected} work={currentWork(selected, teamId)} /></>}
-        {!jobs.length && !!selected.review && <Panel title="Management review"><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
+        {!jobs.length && !!selected.review && <Panel title={t('Management review')}><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
         {jobs.map(work => <WorkVisit key={work.id + ':' + work.revision + ':' + (draftId ?? '')} work={work} report={selected} draftId={draftId}
           onUpdate={updated => { setSelected(updated); setReports(previous => previous.map(item => item.id === updated.id ? updated : item)); }} />)}
       </> : <>
         <Panel>
-          <View style={styles.between}><StatusChip tone={statusTone(reportStatuses[selected.status])}>{reportStatuses[selected.status]}</StatusChip><Text style={styles.hint}>{selected.reference}</Text></View>
+          <View style={styles.between}><StatusChip tone={statusTone(reportStatuses[selected.status])}>{t(reportStatuses[selected.status])}</StatusChip><Text style={styles.hint}>{selected.reference}</Text></View>
           <View><Text style={styles.site}>{selected.site}</Text><Text style={styles.hint}>{selected.landmark}</Text></View>
-          <Text style={styles.text}>Seen on {displayDate(selected.observed_on)}</Text>
+          <Text style={styles.text}>{t('Seen on {date}', { date: displayDate(selected.observed_on, language) })}</Text>
         </Panel>
-        {!!selected.review && !selected.work_items.length && <Panel title="Message from Management"><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
-        {canAdd && <Panel title="Add the requested information">
-          <PhotoSlot title="New photo" uri={extra.photo?.uri} empty="No photo yet" preview="Additional evidence preview" name="additional photo" disabled={sending || extra.selecting} error={extra.error} onSelect={source => { void extra.selectPhoto(source); }} />
-          <FormField note label="Note (optional)" value={notes} onChange={setNotes} max={1200} disabled={sending} />
-          <Button mode="contained" disabled={sending || !extra.photo || extra.selecting} loading={sending} onPress={() => { void sendMore(); }}>Send for review</Button>
+        {!!selected.review && !selected.work_items.length && <Panel title={t('Message from Management')}><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
+        {canAdd && <Panel title={t('Add the requested information')}>
+          <PhotoSlot title={t('New photo')} uri={extra.photo?.uri} empty={t('No photo yet')} preview={t('Additional evidence preview')} name="additional photo" disabled={sending || extra.selecting} error={extra.error} onSelect={source => { void extra.selectPhoto(source); }} />
+          <FormField note label={t('Note (optional)')} value={notes} onChange={setNotes} max={1200} disabled={sending} />
+          <Button mode="contained" disabled={sending || !extra.photo || extra.selecting} loading={sending} onPress={() => { void sendMore(); }}>{t('Send for review')}</Button>
         </Panel>}
         <SpeciesCard report={selected} work={null} />
       </>}
-      <Button mode="text" icon={({ size, color }) => <Glyph name="refresh" size={size} color={color} />} disabled={loading || sending} onPress={() => { void refresh(); }}>Refresh</Button>
+      <Button mode="text" icon={({ size, color }) => <Glyph name="refresh" size={size} color={color} />} disabled={loading || sending} onPress={() => { void refresh(); }}>{t('Refresh')}</Button>
     </> : <>
-      {!ecology && <Button mode="contained" icon={({ size, color }) => <Glyph name="camera" size={size} color={color} />} onPress={() => router.dismissTo('/')}>Report a plant</Button>}
-      {ecology && loaded && <View style={styles.tabs} accessibilityLabel="Job groups">{groups.map(value => {
+      {!ecology && <Button mode="contained" icon={({ size, color }) => <Glyph name="camera" size={size} color={color} />} onPress={() => router.dismissTo('/')}>{t('Report a plant')}</Button>}
+      {ecology && loaded && <View style={styles.tabs} accessibilityLabel={t('Job groups')}>{groups.map(value => {
         const chosen = group === value;
-        return <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${groupNames[value]}, ${counts[value]} jobs`} accessibilityState={{ selected: chosen }} aria-pressed={chosen}
+        return <Pressable key={value} accessibilityRole="button" accessibilityLabel={t('{group}, {count} jobs', { group: t(groupNames[value]), count: counts[value] })} accessibilityState={{ selected: chosen }} aria-pressed={chosen}
           onPress={() => { setGroup(value); setLimit(pageSize); }} style={[styles.tab, chosen && styles.tabChosen]}>
-          <Text style={[styles.count, chosen && styles.chosenText]}>{counts[value]}</Text><Text style={[styles.tabText, chosen && styles.chosenText]}>{groupNames[value]}</Text>
+          <Text style={[styles.count, chosen && styles.chosenText]}>{counts[value]}</Text><Text style={[styles.tabText, chosen && styles.chosenText]}>{t(groupNames[value])}</Text>
         </Pressable>;
       })}</View>}
       {loading && !loaded && <ActivityIndicator color={colors.green} />}
-      {loaded && !loadError && !visible.length && <Panel title={ecology ? emptyNames[group] : 'No sightings yet'}><Text style={styles.text}>{ecology ? emptyHints[group] : 'Plants reported by your team will appear here.'}</Text></Panel>}
+      {loaded && !loadError && !visible.length && <Panel title={t(ecology ? emptyNames[group] : 'No sightings yet')}><Text style={styles.text}>{t(ecology ? emptyHints[group] : 'Plants reported by your team will appear here.')}</Text></Panel>}
       {visible.slice(0, limit).map(report => {
         const show = () => { setSelected(report); setError(''); };
         return ecology ? <JobCard key={report.id} report={report} teamId={teamId} onOpen={show} /> : <SightingCard key={report.id} report={report} onOpen={show} />;
       })}
-      {visible.length > limit && <Button onPress={() => setLimit(limit + pageSize)}>{`Show more (${visible.length - limit} left)`}</Button>}
+      {visible.length > limit && <Button onPress={() => setLimit(limit + pageSize)}>{t('Show more ({count} left)', { count: visible.length - limit })}</Button>}
       <View style={styles.tools}>
-        <Button mode="text" compact icon={({ size, color }) => <Glyph name="drafts" size={size} color={color} />} onPress={() => router.push('/drafts')}>Drafts</Button>
-        <Button mode="text" compact icon={({ size, color }) => <Glyph name="updates" size={size} color={color} />} onPress={() => router.push('/updates')}>Updates</Button>
-        <Button mode="text" compact icon={({ size, color }) => <Glyph name="refresh" size={size} color={color} />} disabled={loading} onPress={() => { void refresh(); }}>Refresh</Button>
+        <Button mode="text" compact icon={({ size, color }) => <Glyph name="drafts" size={size} color={color} />} onPress={() => router.push('/drafts')}>{t('Drafts')}</Button>
+        <Button mode="text" compact icon={({ size, color }) => <Glyph name="updates" size={size} color={color} />} onPress={() => router.push('/updates')}>{t('Updates')}</Button>
+        <Button mode="text" compact icon={({ size, color }) => <Glyph name="refresh" size={size} color={color} />} disabled={loading} onPress={() => { void refresh(); }}>{t('Refresh')}</Button>
       </View>
     </>}
   </View>;

@@ -3,6 +3,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useIdentification } from '../hooks/useIdentification';
 import { useTeamSession } from '../hooks/useTeamSession';
+import { useLanguage, useTranslate, type Translate } from '../i18n';
 import { displayDate } from '../services/displayDate';
 import { isElminaPoint, type GeoPoint } from '../services/elminaMap';
 import { submitInspection, SessionExpired } from '../services/reports';
@@ -15,41 +16,52 @@ import { DemoLocationPicker } from './DemoLocationPicker';
 import { Glyph } from './Glyph';
 import { RadioOptions } from './RadioOptions';
 import { Panel, StatusChip } from './Surface';
-import { BeforeSending, FormField, PhotoSlot, VisitMessageView } from './VisitFields';
+import { BeforeSending, FormField, PhotoSlot, translated, VisitMessageView } from './VisitFields';
 
 type FindingDraft = { id: string; point: GeoPoint | null; uri?: string; notes: string; selecting?: boolean };
 const outcomes = [['found', 'Yes, more plants found'], ['none', 'No more plants found'], ['unable', 'Unable to inspect']] as const;
 
+/** The fixed guidance from the server is shown in the chosen language. A brief written by AI or by Management stays as written. */
+function briefText(brief: string, t: Translate): string {
+  const [head, ...steps] = brief.split('\n');
+  if (!/^Inspection at .+ — .+\.$/.test(head) || !steps.length) return brief;
+  const actions = steps.map(step => /^(\d+\. )(.+)$/.exec(step));
+  if (actions.some(action => !action || t(action[2]) === action[2])) return brief;
+  return [t(head), ...actions.map(action => action![1] + t(action![2]))].join('\n');
+}
+
 function FindingEditor({ value, number, initial, onChange, onRemove, disabled }: {
   value: FindingDraft; number: number; initial: GeoPoint | null; onChange: (value: FindingDraft) => void; onRemove: () => void; disabled: boolean;
 }) {
-  const photo = useIdentification(); const [pinning, setPinning] = useState(false);
+  const t = useTranslate(); const photo = useIdentification(); const [pinning, setPinning] = useState(false);
   useEffect(() => {
     if ((photo.photo?.uri && photo.photo.uri !== value.uri) || Boolean(photo.selecting) !== Boolean(value.selecting)) onChange({ ...value, uri: photo.photo?.uri ?? value.uri, selecting: photo.selecting });
   }, [photo.photo?.uri, photo.selecting, value, onChange]);
   const blocked = disabled || photo.selecting;
-  return <Panel title={`Extra plant ${number}`}>
-    <PhotoSlot title="Plant photo" uri={value.uri} empty="No photo yet" preview="Additional plant photo" name={`photo of extra plant ${number}`} disabled={blocked} error={photo.error} onSelect={source => { void photo.selectPhoto(source); }} />
-    <View style={styles.between}><Text style={styles.strong}>Plant pin</Text><StatusChip tone={value.point ? 'green' : 'warning'}>{value.point ? 'Added' : 'Needed'}</StatusChip></View>
-    <Button disabled={blocked} icon={({ size, color }) => <Glyph name="pin" size={size} color={color} />} onPress={() => setPinning(true)}>{value.point ? 'Change plant pin' : 'Pin extra plant'}</Button>
-    <FormField label="Plant location note (optional)" value={value.notes} onChange={notes => onChange({ ...value, notes })} max={500} disabled={disabled} />
-    <Button mode="text" disabled={blocked} onPress={onRemove}>Remove this plant from the list</Button>
+  return <Panel title={t('Extra plant {number}', { number })}>
+    <PhotoSlot title={t('Plant photo')} uri={value.uri} empty={t('No photo yet')} preview={t('Additional plant photo')} name={`photo of extra plant ${number}`} disabled={blocked} error={photo.error} onSelect={source => { void photo.selectPhoto(source); }} />
+    <View style={styles.between}><Text style={styles.strong}>{t('Plant pin')}</Text><StatusChip tone={value.point ? 'green' : 'warning'}>{t(value.point ? 'Added' : 'Needed')}</StatusChip></View>
+    <Button disabled={blocked} icon={({ size, color }) => <Glyph name="pin" size={size} color={color} />} onPress={() => setPinning(true)}>{t(value.point ? 'Change plant pin' : 'Pin extra plant')}</Button>
+    <FormField label={t('Plant location note (optional)')} value={value.notes} onChange={notes => onChange({ ...value, notes })} max={500} disabled={disabled} />
+    <Button mode="text" disabled={blocked} onPress={onRemove}>{t('Remove this plant from the list')}</Button>
     {pinning && <DemoLocationPicker initial={value.point ?? initial} onDone={point => { onChange({ ...value, point }); setPinning(false); }} onCancel={() => setPinning(false)} />}
   </Panel>;
 }
 
 function SentInspection({ item }: { item: InspectionResult }) {
+  const t = useTranslate(), language = useLanguage();
   const reviewed = item.review_status === 'reviewed';
-  return <Panel title="Inspection result sent">
-    <StatusChip tone={reviewed ? 'green' : 'warning'}>{reviewed ? 'Reviewed by Management' : 'Waiting for review'}</StatusChip>
-    <Text style={styles.strong}>{outcomes.find(([key]) => key === item.outcome)?.[1]}, {displayDate(item.observed_on)}</Text>
+  return <Panel title={t('Inspection result sent')}>
+    <StatusChip tone={reviewed ? 'green' : 'warning'}>{t(reviewed ? 'Reviewed by Management' : 'Waiting for review')}</StatusChip>
+    <Text style={styles.strong}>{t(outcomes.find(([key]) => key === item.outcome)?.[1] ?? '')}, {displayDate(item.observed_on, language)}</Text>
     <Text style={styles.text}>{item.notes}</Text>
-    {!!item.review_notes && <Text style={styles.text}>Management: {item.review_notes}</Text>}
-    {item.findings.map((finding, index) => <Text key={index} style={styles.text}>Extra plant {index + 1}: {finding.latitude.toFixed(6)}, {finding.longitude.toFixed(6)}{finding.notes ? `. ${finding.notes}` : ''}</Text>)}
+    {!!item.review_notes && <Text style={styles.text}>{t('Management: {notes}', { notes: item.review_notes })}</Text>}
+    {item.findings.map((finding, index) => <Text key={index} style={styles.text}>{t('Extra plant {number}', { number: index + 1 })}: {finding.latitude.toFixed(6)}, {finding.longitude.toFixed(6)}{finding.notes ? `. ${finding.notes}` : ''}</Text>)}
   </Panel>;
 }
 
 export function InspectionResultForm({ work, report, onUpdate }: { work: WorkItem; report: FieldReport; onUpdate: (report: FieldReport) => void }) {
+  const t = useTranslate();
   const { session, endSession } = useTeamSession();
   const [outcome, setOutcome] = useState<InspectionSubmission['outcome'] | null>(null), [notes, setNotes] = useState(''), [date, setDate] = useState(today());
   const [findings, setFindings] = useState<FindingDraft[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -78,31 +90,31 @@ export function InspectionResultForm({ work, report, onUpdate }: { work: WorkIte
   }
 
   return <View style={styles.form}>
-    {editable && recording && <Text accessibilityRole="header" style={styles.heading}>Inspect the site</Text>}
-    <Panel title="What to check">
-      <Text style={styles.strong}>{plan.species}, {plan.location.block_ids.length ? `Block ${plan.location.block_ids.join(' / ')}` : 'reported location'}</Text>
-      <Text style={styles.text}>{plan.brief}</Text>
-      <Text accessibilityRole="link" style={styles.link} onPress={() => { void Linking.openURL(plan.source.url); }}>Source: {plan.source.title}</Text>
-      {work.status === 'assigned' && <Text style={styles.hint}>Accept this job to record the inspection result.</Text>}
+    {editable && recording && <Text accessibilityRole="header" style={styles.heading}>{t('Inspect the site')}</Text>}
+    <Panel title={t('What to check')}>
+      <Text style={styles.strong}>{plan.species}, {plan.location.block_ids.length ? t('Block {blocks}', { blocks: plan.location.block_ids.join(' / ') }) : t('reported location')}</Text>
+      <Text style={styles.text}>{briefText(plan.brief, t)}</Text>
+      <Text accessibilityRole="link" style={styles.link} onPress={() => { void Linking.openURL(plan.source.url); }}>{t('Source: {title}', { title: plan.source.title })}</Text>
+      {work.status === 'assigned' && <Text style={styles.hint}>{t('Accept this job to record the inspection result.')}</Text>}
     </Panel>
     {(work.inspections ?? []).map(item => <SentInspection key={item.id} item={item} />)}
-    {editable && !recording && <Button onPress={() => setRecording(true)}>Record another inspection</Button>}
+    {editable && !recording && <Button onPress={() => setRecording(true)}>{t('Record another inspection')}</Button>}
     {editable && recording && <>
       <Panel>
-        <RadioOptions label="Did you find any additional plants?" options={outcomes} value={outcome} onChange={setOutcome} disabled={busy || selecting} />
-        <Text style={styles.hint}>Additional plants need Management review before removal.</Text>
+        <RadioOptions label={t('Did you find any additional plants?')} options={translated(outcomes, t)} value={outcome} onChange={setOutcome} disabled={busy || selecting} />
+        <Text style={styles.hint}>{t('Additional plants need Management review before removal.')}</Text>
       </Panel>
       {outcome === 'found' && <>
         {findings.map((value, index) => <FindingEditor key={value.id} value={value} number={index + 1} initial={initial} disabled={busy} onChange={next => setFindings(previous => previous.map(f => f.id === next.id ? next : f))} onRemove={() => setFindings(previous => previous.filter(f => f.id !== value.id))} />)}
-        <Button disabled={busy || selecting || findings.length >= 5} onPress={() => setFindings(previous => [...previous, { id: `finding_${Date.now()}_${Math.random()}`, point: null, notes: '' }])}>{findings.length ? 'Add another plant' : 'Add plant photo and pin'}</Button>
+        <Button disabled={busy || selecting || findings.length >= 5} onPress={() => setFindings(previous => [...previous, { id: `finding_${Date.now()}_${Math.random()}`, point: null, notes: '' }])}>{t(findings.length ? 'Add another plant' : 'Add plant photo and pin')}</Button>
       </>}
       <Panel>
-        <DateField label="Date inspected" value={date} onChange={setDate} max={malaysiaDay()} disabled={busy} />
-        <FormField note label={outcome === 'unable' ? 'Why unable to inspect?' : 'Inspection note'} value={notes} onChange={setNotes} disabled={busy} />
+        <DateField label={t('Date inspected')} value={date} onChange={setDate} max={malaysiaDay()} disabled={busy} />
+        <FormField note label={t(outcome === 'unable' ? 'Why unable to inspect?' : 'Inspection note')} value={notes} onChange={setNotes} disabled={busy} />
       </Panel>
       <BeforeSending items={missing} />
       <VisitMessageView message={error ? { text: error } : null} />
-      <Button mode="contained" disabled={busy || selecting || !!missing.length} loading={busy} onPress={() => { void send(); }}>Send inspection result</Button>
+      <Button mode="contained" disabled={busy || selecting || !!missing.length} loading={busy} onPress={() => { void send(); }}>{t('Send inspection result')}</Button>
     </>}
   </View>;
 }
