@@ -33,7 +33,7 @@ export default function DraftsScreen(){const t=useTranslate(),language=useLangua
  const own=items.filter(item=>item.owner===session.user.id);
 
  // Only names the app gave the draft itself are translated. A site typed by the user stays as typed.
- const labelOf=(item:Draft)=>item.kind==='completion'||item.label==='Sighting draft'?t(item.label):item.label;
+ const labelOf=(item:Draft)=>item.kind==='completion'||!('site' in item.details&&item.details.site)?t(item.label):item.label;
 
  const fail=(text:string)=>setMessage({text,failed:true});
 
