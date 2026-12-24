@@ -1,23 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { useLanguage, useTranslate, type Language, type Translate } from '../i18n';
+import { useLanguage, useTranslate } from '../i18n';
 import { displayDate } from '../services/displayDate';
 import { ecologyJobLabel, statusTone } from '../services/ecologyJobs';
-import { plantName as nameIn } from '../services/plantNames';
 import { reportStatuses, workNames, type Completion, type FieldReport, type WorkItem } from '../services/reportContract';
-import { currentWork, dueLine, firstReportPhoto, jobFlow, malaysiaDay, plantName, taskSteps, type DueLine } from '../services/workVisit';
+import { currentWork, dueLine, firstReportPhoto, jobFlow, malaysiaDay, shownPlant, taskSteps, type DueLine } from '../services/workVisit';
 import { colors } from '../theme';
 import { ActionButton } from './ActionButton';
 import { Glyph } from './Glyph';
 import { PrivatePhoto, Thumbnail } from './PrivatePhoto';
 import { Panel, StatusChip } from './Surface';
-
-/** The plant's name in the chosen language. A species that Management typed stays as typed. */
-function shownPlant(report: FieldReport, approved: string | null | undefined, language: Language, t: Translate) {
-  const plant = plantName(report, approved), prediction = report.prediction;
-  if (prediction && plant.name === prediction.common_name) return { ...plant, name: nameIn(prediction, language) };
-  return prediction || plant.confirmed ? plant : { ...plant, name: t(plant.name) };
-}
 
 /** One label and its value. */
 export function Fact({ label, children }: { label: string; children: string }) {
@@ -123,7 +115,7 @@ export function PreviousEvidence({ work, report }: { work: WorkItem; report: Fie
       {!!item.removal_recommendation && <Text style={styles.body}>{item.removal_recommendation}</Text>}
       {!!item.replacement_recommendation && <Text style={styles.body}>{item.replacement_recommendation}</Text>}
       {photos.filter(photo => item.photo_ids?.includes(photo.id)).map(photo => <PrivatePhoto key={photo.id} path={photo.url} label={t('Work evidence photo')} />)}
-      {!!item.submitted_by && <Text style={styles.muted}>{t('Sent by {name}', { name: t(item.submitted_by) })}</Text>}
+      {!!item.submitted_by && <Text style={styles.muted}>{t('Sent by {name}', { name: item.submitted_by })}</Text>}
     </View>)}
     {others.map(photo => <PrivatePhoto key={photo.id} path={photo.url} label={t(photo.kind === 'inspection_finding' ? 'Extra plant photo' : 'Work evidence photo')} />)}
   </Panel>;
@@ -145,7 +137,7 @@ export function HistoryCard({ work }: { work: WorkItem }) {
   if (!history.length) return null;
   return <Panel title={t('History')}>{history.map((item, index) => <View key={index} style={index > 0 && styles.divided}>
     <Text style={styles.strong}>{t(actions[item.action] ?? item.action.replaceAll('_', ' '))}</Text>
-    <Text style={styles.muted}>{[day(item.at), item.by && t(item.by)].filter(Boolean).join(', ')}</Text>{!!item.notes && <Text style={styles.body}>{item.notes}</Text>}
+    <Text style={styles.muted}>{[day(item.at), item.by].filter(Boolean).join(', ')}</Text>{!!item.notes && <Text style={styles.body}>{item.notes}</Text>}
   </View>)}</Panel>;
 }
 
