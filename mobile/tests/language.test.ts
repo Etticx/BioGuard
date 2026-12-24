@@ -28,11 +28,12 @@ test('Malay text keeps the same placeholders and is never empty', () => {
 });
 
 test('lookup fills values, matches finished sentences and leaves unknown text alone', () => {
-  const lookup = createLookup({ 'Block {id}': 'Blok {id}', 'Status: {name}': 'Status: {name}', 'Open': 'Buka' });
-  assert.equal(lookup('Block {id}', { id: 4 }), 'Blok 4');
-  assert.equal(lookup('Block 4'), 'Blok 4');
-  assert.equal(lookup('Status: Open'), 'Status: Buka');
+  const lookup = createLookup({ 'Inspect block {id}': 'Periksa blok {id}', 'The job status is {name}': 'Status tugasan ialah {name}', 'Open': 'Buka', 'Due {date}': 'Tarikh akhir {date}' });
+  assert.equal(lookup('Inspect block {id}', { id: 4 }), 'Periksa blok 4');
+  assert.equal(lookup('Inspect block 4'), 'Periksa blok 4');
+  assert.equal(lookup('The job status is Open'), 'Status tugasan ialah Buka');
   assert.equal(lookup('A note from staff'), 'A note from staff');
+  assert.equal(lookup('Due to rain we stopped'), 'Due to rain we stopped');
   assert.equal(lookup('constructor'), 'constructor');
   assert.equal(fill('Block {id}', { id: 4 }), 'Block 4');
 });

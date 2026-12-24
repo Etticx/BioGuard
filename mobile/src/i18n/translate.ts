@@ -8,7 +8,9 @@ export const fill = (text: string, values?: Values) => values ? text.replace(slo
 /** Looks up English text. Sentences that already contain their values, such as saved messages
  * and server replies, are matched against the entries that have {placeholders}. */
 export function createLookup(dictionary: Dictionary) {
-  const patterns = Object.entries(dictionary).filter(([key]) => /\{\w+\}/.test(key)).map(([key, text]) => {
+  // Fixed words of an entry. Very short entries, such as "Due {date}", would also match unrelated sentences.
+  const size = (key: string) => key.replace(slot, '').length;
+  const patterns = Object.entries(dictionary).filter(([key]) => /\{\w+\}/.test(key) && size(key) >= 12).sort(([a], [b]) => size(b) - size(a)).map(([key, text]) => {
     const names: string[] = [];
     const source = key.split(slot).map((part, index) => {
       if (index % 2) { names.push(part); return '(.+?)'; }
