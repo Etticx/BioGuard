@@ -52,7 +52,8 @@ export function JobSummary({ report, work, teamId }: { report: FieldReport; work
 
 export function SpeciesCard({ report, work }: { report: FieldReport; work: WorkItem | null }) {
   const t = useTranslate(), language = useLanguage();
-  const plant = shownPlant(report, work?.confirmed_species, language, t), photo = firstReportPhoto(report);
+  // Management confirms the species before a removal, so the reporter sees that name too.
+  const plant = shownPlant(report, work?.confirmed_species ?? report.removal?.species, language, t), photo = firstReportPhoto(report);
   const removes = ['restoration', 'removal'].includes(work?.work_type ?? '') && !work?.requires_reassignment;
   return <Panel>
     {photo && <PrivatePhoto key={photo} path={photo} label={t('Reported plant')} />}

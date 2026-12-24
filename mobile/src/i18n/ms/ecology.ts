@@ -317,4 +317,11 @@ export const ecology: Dictionary = {
   'Add a short inspection note.': 'Tambah nota pemeriksaan yang ringkas.',
   'Add a photo and pin for each additional plant.': 'Tambah foto dan pin untuk setiap tumbuhan tambahan.',
   'Could not send the inspection. Your photos and pins remain here for retry.': 'Pemeriksaan tidak dapat dihantar. Foto dan pin anda masih di sini untuk dicuba lagi.',
+  // Reminders on the Jobs screen
+  'Follow-up visit today': 'Lawatan susulan hari ini',
+  'Follow-up visit tomorrow': 'Lawatan susulan esok',
+  'Follow-up visit in {count} days': 'Lawatan susulan {count} hari lagi',
+  'Follow-up visit overdue by 1 day': 'Lawatan susulan sudah lewat 1 hari',
+  'Follow-up visit overdue by {count} days': 'Lawatan susulan sudah lewat {count} hari',
+  'See all follow-up visits': 'Lihat semua lawatan susulan',
 };

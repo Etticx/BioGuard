@@ -13,6 +13,7 @@ import { ScreenShell } from '../components/ScreenShell';
 import { useTeamSession } from '../hooks/useTeamSession';
 import { colors } from '../theme';
 import { ActionButton as Button } from '../components/ActionButton';
+import { RemovalNews } from '../components/HomeMessages';
 import { AccountActions } from '../components/AccountActions';
 import { useTranslate } from '../i18n';
 
@@ -21,6 +22,7 @@ export default function IdentifyScreen() {
   const privateBeta=process.env.EXPO_PUBLIC_PRIVATE_BETA==='1';
   const { photo, result, busy, selecting, error, selectPhoto, identify, clearResult, reset } = useScan();
   const [fade] = useState(() => new Animated.Value(1));
+  const [news, setNews] = useState(false);
   const scroll = useRef<ScrollView>(null);
   const disabled = busy || selecting;
 
@@ -47,12 +49,13 @@ export default function IdentifyScreen() {
           onPress={() => router.push('/team')}>{t('My sightings')}</Button>
         <AccountActions disabled={disabled} />
       </>}>
+      {!photo && <RemovalNews key={session?.user.id} onShown={setNews} />}
       <Animated.View style={{ opacity: fade }}>
         {!result && <View style={styles.intro}>
           <Text accessibilityRole="header" style={styles.title}>{heading}</Text>
           <Text style={styles.subtitle}>{t(photo ? 'Make sure the leaves are clear and in focus.' : 'Take or choose a clear photo of one plant.')}</Text>
         </View>}
-        {!photo ? <View style={styles.illustration}><PlantSketch /></View>
+        {!photo ? !news && <View style={styles.illustration}><PlantSketch /></View>
           : result ? <>
             <Image source={{ uri: photo.uri }} style={styles.resultPhoto} resizeMode="cover" accessibilityLabel={t('Selected plant photo')} />
             <PlantResult result={result} />

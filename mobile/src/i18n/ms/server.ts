@@ -151,6 +151,7 @@ export const server: Dictionary = {
   'New sighting needs management review.': 'Penemuan baharu perlu disemak oleh Pengurusan.',
   'Additional sighting evidence needs review.': 'Bukti tambahan bagi penemuan perlu disemak.',
   'A field visit has been assigned to your team.': 'Lawatan lapangan telah ditugaskan kepada pasukan anda.',
+  'Good news! The plant you reported has been removed.': 'Berita baik! Tumbuhan yang anda laporkan telah dibuang.',
   'A field visit is overdue.': 'Lawatan lapangan sudah lewat.',
   'Management cancelled or linked this case. Check the latest instructions.': 'Pengurusan telah membatalkan atau memautkan kes ini. Semak arahan terkini.',
   'Management reviewed your report. More information is needed.': 'Pengurusan telah menyemak laporan anda. Maklumat tambahan diperlukan.',

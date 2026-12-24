@@ -22,6 +22,15 @@ Record whether the target invasive plant has reappeared, the condition of replac
 
 Submitting an inspection does not close the case or authorise new removal. Management must approve corrective work. Completed corrective restoration is reviewed before its next follow-up is created.
 
+## Messages inside the app
+
+These messages appear when a person opens BioGuard or comes back to it. BioGuard does not send phone notifications.
+
+- **Plant removed:** after Management approves the removal, the person who reported the plant sees a green message on the first screen. It stays until they tap See my report or close it, and it is also kept in Updates. Their report shows the removal date. All of this is withdrawn if a follow-up finds that the plant grew back, or Management reopens the case or plans another removal of the same plant. Work on another plant found nearby does not change it.
+- **Follow-up visit:** the Ecology team sees a reminder of the most urgent visit at the top of Jobs, from three days before the visit date. It turns red when the date has passed. It goes away when the findings are sent to Management.
+
+Removals approved before this update do not produce a message.
+
 ## Existing cases
 
 This feature applies when restoration is approved using the updated system. It does not silently create inspections for cases approved before the update. Historical photos and locations remain attached to their original reports.
