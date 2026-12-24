@@ -73,11 +73,11 @@ def test_regrowth_takes_the_removal_result_back(setup, regrowth, still_removed):
     assert bool(news(client, ground)) is still_removed
 
 
-def second_removal(setup, species):
+def second_removal(setup, species, regrowth="no"):
     """A follow-up leads to another removal, which Ecology finishes."""
     client, _, management, _, team, _, ecology, _ = setup
     report = accept(client, ecology, approved(setup))
-    found = findings(setup, report, two=True, other_invasive="yes", finding_latitude=3.1807, finding_longitude=101.5091)
+    found = findings(setup, report, two=True, regrowth=regrowth, other_invasive="yes", finding_latitude=3.1807, finding_longitude=101.5091)
     assert found.status_code == 200, found.text
     plan = assignment(team, found.json()["revision"], work_type="restoration", confirmed_species=species)
     opened = verify(client, management, found.json(), next_plan=plan)
@@ -85,17 +85,30 @@ def second_removal(setup, species):
     return opened.json()
 
 
-@pytest.mark.parametrize("same_plant", [True, False])
-def test_a_second_removal_is_news_only_for_the_reported_plant(setup, same_plant):
+FIRST = "Leucaena leucocephala"
+
+
+@pytest.mark.parametrize("species,regrowth,same_plant", [(FIRST, "yes", True), (FIRST, "no", False), ("Another plant", "no", False)])
+def test_a_second_removal_is_news_only_for_the_reported_plant(setup, species, regrowth, same_plant):
     client, ground, management, _, _, _, ecology, _ = setup
-    first = "Leucaena leucocephala"
-    report = second_removal(setup, first if same_plant else "Another plant")
+    report = second_removal(setup, species, regrowth)
     assert bool(seen(client, report, ground)["removal"]["removed_on"]) is not same_plant
     done = evidence(setup, accept(client, ecology, report), key="second_removal_evidence")
     assert done.status_code == 200, done.text
     assert verify(client, management, done.json()).status_code == 200
     assert len(news(client, ground)) == (2 if same_plant else 1)
-    assert seen(client, report, ground)["removal"] == {"species": first, "removed_on": str(field_today())}
+    assert seen(client, report, ground)["removal"] == {"species": FIRST, "removed_on": str(field_today())}
+
+
+@pytest.mark.parametrize("species", [FIRST, "Another plant"])
+def test_regrowth_of_a_nearby_plant_keeps_the_news(setup, species):
+    client, ground, management, _, _, _, ecology, _ = setup
+    report = accept(client, ecology, second_removal(setup, species))
+    done = evidence(setup, report, key="second_removal_evidence").json()
+    visit = accept(client, ecology, verify(client, management, done, next_visit_on=str(field_today())).json())
+    found = findings(setup, {**visit, "work_items": visit["work_items"][-1:]}, regrowth="yes", request_key="nearby_plant_findings")
+    assert found.status_code == 200, found.text
+    assert len(news(client, ground)) == 1 and seen(client, report, ground)["removal"]["removed_on"]
 
 
 def test_removal_followed_by_planting_sends_one_message(setup):
@@ -128,3 +141,39 @@ def test_reopening_withdraws_the_news_until_the_plant_is_removed_again(setup):
     assert reopened.status_code == 200, reopened.text
     inspected = review(client, management, reopened.json(), team, work_type="inspection")
     assert news(client, ground) == [] and seen(client, inspected, ground)["removal"]["removed_on"] is None
+
+
+def test_reopening_from_a_follow_up_withdraws_the_news(setup):
+    client, ground, management, _, team, _, ecology, _ = setup
+    found = findings(setup, accept(client, ecology, approved(setup))).json()
+    reopened = verify(client, management, found, decision="reopen")
+    assert reopened.status_code == 200, reopened.text
+    inspected = review(client, management, reopened.json(), team, work_type="inspection")
+    assert news(client, ground) == [] and seen(client, inspected, ground)["removal"]["removed_on"] is None
+
+
+def test_news_held_back_is_sent_when_the_other_job_changes_plant(setup):
+    client, ground, management, _, team, _, ecology, _ = setup
+    report = accept(client, ecology, review(client, management, submit(client, ground).json(), team))
+    done = evidence(setup, report, stage="removal", two=False).json()
+    held = verify(client, management, done, next_plan=assignment(team, done["revision"])).json()
+    assert news(client, ground) == []
+    for species in ("Another plant", "A third plant"):
+        job = held["work_items"][-1]
+        changed = client.post(f"/reports/{report['id']}/work/{job['id']}/revise", headers=management,
+                             json=assignment(team, job["revision"], confirmed_species=species))
+        assert changed.status_code == 200, changed.text
+        held = changed.json()
+        assert len(news(client, ground)) == 1
+
+
+def test_many_newer_updates_do_not_push_out_unread_news(setup):
+    client, ground, management, *_ = setup
+    report = approved(setup)
+    store, team = setup[5].state.records, client.get("/auth/me", headers=ground).json()["team_id"]
+    with store.connect() as db:
+        for number in range(120):
+            store.emit(db, f"synthetic_{number}", None, "Synthetic update.", team_id=team)
+    [message] = news(client, ground)
+    updates = client.get("/notifications", headers=ground).json()
+    assert len(updates) == 100 and updates[-1]["id"] == message["id"]

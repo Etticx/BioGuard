@@ -32,13 +32,20 @@ REMOVAL_WORK = {"restoration", "removal", "removal_replanting"}
 
 def approved_removal(report):
     """The approved removal of the reported plant. Its date is None while the plant may still be there."""
-    result=None
-    reopened=max((event["at"] for event in report.get("history",[]) if event.get("action")=="reopened"),default="")
+    result,jobs,nearby=None,{},set()
+    reopened=max((event["at"] for event in report.get("history",[]) if event.get("action") in {"reopened","verification_reopen"}),default="")
     for work in report["work_items"]:
         completions=work.get("completions") or []
         species=work.get("confirmed_species") or ""
-        # A later job may remove a different plant found nearby. That is not the plant this person reported.
-        if work.get("work_type") in REMOVAL_WORK and not (result and result["species"].strip().casefold()!=species.strip().casefold()):
+        removal=work.get("work_type") in REMOVAL_WORK
+        jobs[work["id"]]=work
+        # A later job may be about another plant found nearby. That is not the plant this person reported.
+        if result:
+            found=((jobs.get(work.get("previous_work_id")) or {}).get("completions") or [{}])[-1]
+            another=removal and (result["species"].strip().casefold()!=species.strip().casefold() or found.get("regrowth")=="no" and found.get("other_invasive")=="yes")
+            if another or nearby & {work.get("previous_work_id"),work.get("followup_of")}:
+                nearby.add(work["id"]);continue
+        if removal:
             done=next((item for item in reversed(completions) if item.get("stage") in {"removal","both"} and item.get("removal_complete") and item.get("removed_on")),None)
             verification=work.get("verification") or {}
             if work["status"]=="verified" and done and verification.get("decision")=="accept":
@@ -215,6 +222,14 @@ class OperationsMixin:
             identifiers=[row["id"] for row in rows if self.can_access(row,user)]
         return [self.get_report(identifier,user) for identifier in identifiers]
 
+    def current_removal(self,db,report_id):
+        row=db.execute("SELECT status,data FROM reports WHERE id=?",(report_id,)).fetchone()
+        jobs=[self.work_value(item,db) for item in db.execute("SELECT * FROM work_items WHERE report_id=? ORDER BY created_at",(report_id,))]
+        return approved_removal({"status":row["status"],"history":json.loads(row["data"]).get("history",[]),"work_items":jobs})
+
+    def tell_reporter(self,db,row,removal):
+        self.emit(db,"removed_"+removal["work_id"],row["id"],"Good news! The plant you reported has been removed.",user_id=row["reporter_id"])
+
     def new_work(self,db,report_id,team_id,plan,user):
         if user["role"]!="management":raise ValueError("Only management can assign work.")
         if plan.get("work_type") not in {"restoration","inspection","removal","replanting"}:raise ValueError("Choose an approved restoration job.")
@@ -280,6 +295,7 @@ class OperationsMixin:
             if work["revision"]!=revision or work["status"] not in {"assigned","accepted","in_progress","blocked","correction_requested"}:conflict("This visit changed or is awaiting verification. Refresh it first.")
             team_id=plan["assigned_team_id"]
             if not db.execute("SELECT teams.id FROM teams JOIN users ON users.team_id=teams.id WHERE teams.id=? AND teams.active=1 AND teams.role='ecology' AND users.active=1 AND users.role='ecology'",(team_id,)).fetchone():raise ValueError("Choose a staffed, active ecology team.")
+            before=self.current_removal(db,identifier)
             data=json.loads(work["data"])
             if data.get("work_type") not in {"restoration","inspection","removal","replanting"}:raise ValueError("This historical visit is read-only. Cancel it and assign a new visit.")
             if data["completions"] and data["work_type"] != plan["work_type"]:
@@ -296,6 +312,9 @@ class OperationsMixin:
             db.execute("UPDATE work_items SET team_id=?,status='assigned',revision=revision+1,updated_at=?,data=? WHERE id=?",(team_id,now(),json.dumps(data),work_id))
             report_data=json.loads(row["data"]);report_data["review"]={**plan,"reviewer_name":user["display_name"],"reviewed_at":now()}
             self.event(db,row,report_data,"work_revised",user,plan["notes"],"assigned",team_id)
+            # A removal kept quiet because this job was for the same plant is news once the job is for another one.
+            removal=self.current_removal(db,identifier)
+            if before and not before["removed_on"] and removal and removal["removed_on"]:self.tell_reporter(db,row,removal)
             self.emit(db,f"revised_{work_id}_{revision}",identifier,"Your team's visit instructions have changed.",team_id=team_id)
             if previous_team!=team_id:
                 self.emit(db,f"reassigned_{work_id}_{revision}",None,"A visit previously assigned to your team has been reassigned.",team_id=previous_team)
@@ -463,10 +482,8 @@ class OperationsMixin:
             if decision!="corrections":
                 self.emit(db,f"verified_{work_id}_{work['revision']}",identifier,"Management approved your evidence. "+("This case is complete." if parent=="completed" else "Check the next instructions."),team_id=work["team_id"])
             self.event(db,row,report_data,"verification_"+decision,user,details["notes"],parent,next_team)
-            jobs=[self.work_value(item,db) for item in db.execute("SELECT * FROM work_items WHERE report_id=? ORDER BY created_at",(identifier,))]
-            removal=approved_removal({"status":parent,"history":report_data["history"],"work_items":jobs})
-            if removal and removal["removed_on"] and removal["work_id"]==work_id:
-                self.emit(db,"removed_"+work_id,identifier,"Good news! The plant you reported has been removed.",user_id=row["reporter_id"])
+            removal=self.current_removal(db,identifier)
+            if removal and removal["removed_on"] and removal["work_id"]==work_id:self.tell_reporter(db,row,removal)
         return self.get_report(identifier,user)
 
     def add_information(self,*args,**kwargs):
@@ -483,7 +500,10 @@ class OperationsMixin:
                     for audience in ("management","team"):
                         self.emit(db,"overdue_"+work["id"]+audience,work["report_id"],"A field visit is overdue.",role="management" if audience=="management" else None,team_id=work["team_id"] if audience=="team" else None)
             rows=db.execute("""SELECT n.*,r.read_at FROM notices n LEFT JOIN notice_reads r ON r.notice_id=n.id AND r.user_id=?
-                WHERE n.role=? OR n.user_id=? OR (n.team_id IS NOT NULL AND n.team_id=?) ORDER BY n.created_at DESC LIMIT 100""",(user["id"],user["role"],user["id"],user.get("team_id"))).fetchall()
+                WHERE n.role=? OR n.user_id=? OR (n.team_id IS NOT NULL AND n.team_id=?)
+                ORDER BY (r.read_at IS NULL AND substr(n.event_key,1,8)='removed_') DESC,n.created_at DESC LIMIT 100""",(user["id"],user["role"],user["id"],user.get("team_id"))).fetchall()
+        # Unread removal news is always included, however many newer updates there are.
+        rows.sort(key=lambda row:row["created_at"],reverse=True)
         def current(row):
             if not row["report_id"]:return True
             report=self.get_report(row["report_id"],user)
