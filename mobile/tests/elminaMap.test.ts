@@ -14,6 +14,8 @@ test('map messages require the correct map and a valid point',()=>{
 test('map URL stays on the backend and preserves manual coordinate selection',()=>{
  const url=new URL(elminaMapUrl('http://localhost:8001','http://localhost:8085','picker',{latitude:3.180661,longitude:101.509091}));
  assert.equal(url.origin,'http://localhost:8001');assert.equal(url.pathname,'/maps/elmina');assert.equal(url.searchParams.get('latitude'),'3.180661');assert.equal(url.searchParams.get('parent_origin'),'http://localhost:8085');
+ assert.equal(url.searchParams.get('lang'),'en');
+ assert.equal(new URL(elminaMapUrl('http://localhost:8001',undefined,'view',null,'ms')).searchParams.get('lang'),'ms');
 });
 test('phone and web share identical pilot boundaries',()=>{
  assert.deepEqual(JSON.parse(readFileSync(new URL('../src/services/elmina-map-config.json',import.meta.url),'utf8')),JSON.parse(readFileSync(new URL('../../web/elmina-map-config.json',import.meta.url),'utf8')));
