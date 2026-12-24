@@ -659,10 +659,13 @@
   for(const e of page.querySelectorAll('[data-t]'))e.textContent=api.t(e.dataset.t);
   for(const e of page.querySelectorAll('[data-t-label]'))e.setAttribute('aria-label',api.t(e.dataset.tLabel));
   for(const e of page.querySelectorAll('[data-t-alt]'))e.alt=api.t(e.dataset.tAlt);
+  for(const e of page.querySelectorAll('[data-language]'))e.setAttribute('aria-pressed',String(e.dataset.language===language));
  }
  if(root.document?.documentElement)root.document.documentElement.lang=language;
  root.BioGuardLanguage=api;
  root.addEventListener?.('bioguard:language',translatePage);
  if(language!=='en')translatePage();
+ // A page with nothing to type marks its switch data-direct. The management page asks first in app.js.
+ root.document?.querySelector?.('.language[data-direct]')?.addEventListener('click',event=>{const next=event.target.closest('[data-language]')?.dataset.language;if(next&&next!==language)api.setLanguage(next);});
  if(typeof module!=='undefined')module.exports={ms,plants,api};
 })(typeof window==='undefined'?globalThis:window);
