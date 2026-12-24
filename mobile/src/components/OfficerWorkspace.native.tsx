@@ -7,7 +7,7 @@ import { useTeamSession } from '../hooks/useTeamSession';
 import { base, SessionExpired, signOut } from '../services/reports';
 import { isOfficerPage, officerUrl, sessionHeaders } from '../services/roleAccess';
 import { isElminaMapPage } from '../services/elminaMap';
-import { useLanguage, useTranslate } from '../i18n';
+import { setLanguage, useLanguage, useTranslate } from '../i18n';
 import { colors } from '../theme';
 
 export function OfficerWorkspace() {
@@ -16,7 +16,9 @@ export function OfficerWorkspace() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const url = officerUrl(base) + (language === 'ms' ? '?lang=ms' : '');
+  // The page switches language by itself. Its address changes only when it is opened again, so typed text is not lost.
+  const [opened, setOpened] = useState(language);
+  const url = officerUrl(base) + (opened === 'ms' ? '?lang=ms' : '');
   const source = useMemo(() => ({ uri: url, headers: sessionHeaders(session ?? undefined) }), [url, session]);
   if (!session) return null;
   return <SafeAreaView style={styles.screen}>
@@ -24,7 +26,7 @@ export function OfficerWorkspace() {
       void signOut(session).then(() => endSession(session)).catch(failure => { if(failure instanceof SessionExpired)endSession(session);else setError('Could not sign out. Check your connection and retry.'); });
     }}>{t('Log out')}</Button></View>
     {!!notice && <View style={styles.error}><Text accessibilityLiveRegion="polite">{t(notice)}</Text><Button onPress={() => setNotice('')}>{t('Dismiss')}</Button></View>}
-    {error ? <View style={styles.error}><Text>{t(error)}</Text><Button onPress={() => { setError(''); setAttempt(value => value + 1); }}>{t('Retry')}</Button></View> :
+    {error ? <View style={styles.error}><Text>{t(error)}</Text><Button onPress={() => { setError(''); setOpened(language); setAttempt(value => value + 1); }}>{t('Retry')}</Button></View> :
       <WebView key={attempt} source={source} style={styles.web} incognito cacheEnabled={false}
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={request => {
@@ -39,7 +41,11 @@ export function OfficerWorkspace() {
           return false;
         }}
         onMessage={event => {
-          if (isOfficerPage(event.nativeEvent.url, url) && event.nativeEvent.data === 'bioguard:session-ended') endSession(session);
+          if (!isOfficerPage(event.nativeEvent.url, url)) return;
+          const message = event.nativeEvent.data;
+          if (message === 'bioguard:session-ended') endSession(session);
+          else if (message === 'bioguard:language:en') setLanguage('en');
+          else if (message === 'bioguard:language:ms') setLanguage('ms');
         }}
         onHttpError={event => {
           if (isOfficerPage(event.nativeEvent.url, url) && [401, 403].includes(event.nativeEvent.statusCode)) endSession(session);
