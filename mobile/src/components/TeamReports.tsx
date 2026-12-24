@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Text } from 'react-native-paper';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useIdentification } from '../hooks/useIdentification';
+import { useReopened } from '../hooks/useReopened';
 import { useTeamSession } from '../hooks/useTeamSession';
 import { useLanguage, useTranslate } from '../i18n';
 import { reportStatuses, type FieldReport } from '../services/reportContract';
@@ -14,6 +15,7 @@ import { colors } from '../theme';
 import { AccountActions } from './AccountActions';
 import { ActionButton as Button } from './ActionButton';
 import { Glyph } from './Glyph';
+import { VisitReminders } from './HomeMessages';
 import { JobCard, JobSummary, SightingCard, SpeciesCard } from './JobCards';
 import { Panel, StatusChip } from './Surface';
 import { TeamSignIn } from './TeamSignIn';
@@ -67,6 +69,9 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
     return () => { cancelled = true; };
   }, [session, endSession, initialReportId]));
 
+  // Visit reminders count days, so a list left open overnight must load again.
+  useReopened(() => { if (home && !selected) void refresh(); });
+
   async function sendMore() {
     if (!session || !selected || !extra.photo || sending) return;
     setSending(true); setError('');
@@ -110,6 +115,7 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
           <View style={styles.between}><StatusChip tone={statusTone(reportStatuses[selected.status])}>{t(reportStatuses[selected.status])}</StatusChip><Text style={styles.hint}>{selected.reference}</Text></View>
           <View><Text style={styles.site}>{selected.site}</Text><Text style={styles.hint}>{selected.landmark}</Text></View>
           <Text style={styles.text}>{t('Seen on {date}', { date: displayDate(selected.observed_on, language) })}</Text>
+          {!!selected.removal && <View style={styles.removed}><Glyph name="check" /><Text style={styles.removedText}>{t('Plant removed on {date}', { date: displayDate(selected.removal.removed_on, language) })}</Text></View>}
         </Panel>
         {!!selected.review && !selected.work_items.length && <Panel title={t('Message from Management')}><Text style={styles.text}>{selected.review.notes}</Text></Panel>}
         {canAdd && <Panel title={t('Add the requested information')}>
@@ -122,6 +128,7 @@ export function TeamReports({ onBack, initialReportId, draftId, home = false }: 
       <Button mode="text" icon={({ size, color }) => <Glyph name="refresh" size={size} color={color} />} disabled={loading || sending} onPress={() => { void refresh(); }}>{t('Refresh')}</Button>
     </> : <>
       {!ecology && <Button mode="contained" icon={({ size, color }) => <Glyph name="camera" size={size} color={color} />} onPress={() => router.dismissTo('/')}>{t('Report a plant')}</Button>}
+      {ecology && loaded && <VisitReminders reports={reports} teamId={teamId} onOpen={report => { setSelected(report); setError(''); }} onShowAll={() => { setGroup('upcoming'); setLimit(pageSize); }} />}
       {ecology && loaded && <View style={styles.tabs} accessibilityLabel={t('Job groups')}>{groups.map(value => {
         const chosen = group === value;
         return <Pressable key={value} accessibilityRole="button" accessibilityLabel={t('{group}, {count} jobs', { group: t(groupNames[value]), count: counts[value] })} accessibilityState={{ selected: chosen }} aria-pressed={chosen}
@@ -159,6 +166,8 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center', color: colors.green },
   chosenText: { color: colors.surface },
   tools: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
+  removed: { flexDirection: 'row', gap: 8 },
+  removedText: { flex: 1, fontSize: 16, lineHeight: 24, fontWeight: '600', color: colors.green },
   between: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   site: { fontSize: 24, lineHeight: 31, fontWeight: '700', color: colors.text },
   hint: { fontSize: 15, lineHeight: 23, color: colors.muted },
