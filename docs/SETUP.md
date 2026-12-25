@@ -1,6 +1,6 @@
-# BioGuard
+# Setting up BioGuard
 
-BioGuard connects plant identification, map-based reporting, management approval and ecology inspection/restoration work. The prototype supports nine selected plant species. Inspection blocks organise work; they do not predict spread.
+How to install, update and run BioGuard on your own computer. For what the app does, see the [main README](../README.md).
 
 ## Quick start on another Windows computer
 
@@ -163,7 +163,7 @@ cd ..
 
 ### Existing Android APK
 
-An installed APK has a backend address embedded at build time. **Cloning BioGuard onto a new laptop does not redirect an old APK to that laptop.** Use the browser/Expo route first. A standalone APK needs a reachable HTTPS backend and a new build configured for it. See [advanced running notes](docs/RUNNING_AND_AI.md).
+An installed APK has a backend address embedded at build time. **Cloning BioGuard onto a new laptop does not redirect an old APK to that laptop.** Use the browser/Expo route first. A standalone APK needs a reachable HTTPS backend and a new build configured for it. See [advanced running notes](RUNNING_AND_AI.md).
 
 ## Language
 
@@ -220,8 +220,8 @@ Tests use synthetic fixtures. They do not replace a field trial, a physical phon
 
 The quick-start scripts above are **Windows PowerShell scripts**. Do not paste them into a macOS/Linux shell. The repository also includes Docker and HTTPS deployment configuration for a separate hosting workflow; these require additional account, storage and security configuration. Local browser success is not proof that a public deployment or an existing APK works.
 
-See [running and feature notes](docs/RUNNING_AND_AI.md) for mapping, inspection, AI budgets and APK details. This is a private prototype; no public deployment is performed by local setup.
+See [running and feature notes](RUNNING_AND_AI.md) for mapping, inspection, AI budgets and APK details. This is a private prototype; no public deployment is performed by local setup.
 
 ## Final demo release and Android APK
 
-The prepared source version is **1.0.0**. See [the final release guide](docs/FINAL_RELEASE.md) for the separate APK build, backend address, version tracking and physical-phone checks. Pulling this repo does not update an APK already installed on a phone. The older 0.2.0 APK is not the final build.
+The prepared source version is **1.0.0**. See [the final release guide](FINAL_RELEASE.md) for the separate APK build, backend address, version tracking and physical-phone checks. Pulling this repo does not update an APK already installed on a phone. The older 0.2.0 APK is not the final build.
