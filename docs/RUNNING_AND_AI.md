@@ -1,6 +1,6 @@
 # BioGuard - AI, maps and inspection notes
 
-For first-time setup and updates, start with [README.md](../README.md). These notes explain optional AI and the inspection workflow.
+For first-time setup and updates, start with [SETUP.md](SETUP.md). These notes explain optional AI and the inspection workflow.
 
 ## AI restoration drafts
 
@@ -42,7 +42,7 @@ Inspection results: accept the job, record the inspection, and submit its result
 
 ## Standalone Android APK and backend address
 
-The browser/Expo quick start in the README is the recommended way to test on a new computer. A previously installed APK continues to contact the address embedded when it was built.
+The browser/Expo quick start in [SETUP.md](SETUP.md) is the recommended way to test on a new computer. A previously installed APK continues to contact the address embedded when it was built.
 
 To make a new standalone build, first arrange a reachable HTTPS backend. Update `mobile/eas.json` → `build.preview.env.EXPO_PUBLIC_API_URL` to that backend (the obsolete temporary tunnel address has been removed; configure the chosen address before building). From `mobile/`, run:
 

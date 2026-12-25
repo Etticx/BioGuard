@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $bioBackend = Join-Path $PSScriptRoot 'backend'
 $bioPython = Join-Path $bioBackend '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $bioPython)) {
-    throw 'Backend environment is missing. Follow the setup steps in README.md.'
+    throw 'Backend environment is missing. Follow the setup steps in docs/SETUP.md.'
 }
 $bioPreviousModelDisabled = $env:BIOGUARD_MODEL_DISABLED
 Push-Location -LiteralPath $bioBackend

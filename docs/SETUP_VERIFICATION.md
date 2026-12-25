@@ -34,4 +34,4 @@ No Groq or Ollama requests were needed or made by the smoke test.
 
 Dependency installation printed existing npm audit advisories. This setup work did not perform broad dependency upgrades or establish production security readiness. Use the documented private/local demo route.
 
-The main README gives the supported Windows quick start and separates optional AI/phone/hosting setup. These changes must be committed and pushed before another computer receives them through GitHub.
+[SETUP.md](SETUP.md) gives the supported Windows quick start and separates optional AI/phone/hosting setup. These changes must be committed and pushed before another computer receives them through GitHub.
