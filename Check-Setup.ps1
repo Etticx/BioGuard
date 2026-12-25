@@ -36,5 +36,5 @@ print('Backend imports, inspection resources and installed model files: OK')
 }else{Show-BioCheck 'Backend environment' $false 'Run .\Setup-Local.ps1 first.'}
 Show-BioCheck 'Mobile dependencies' (Test-Path -LiteralPath (Join-Path $bioRoot 'mobile/node_modules/expo/bin/cli')) 'Run setup if missing; do not copy node_modules from another computer.'
 Write-Host 'Optional Groq/Ollama configuration is private and is not printed by this check.'
-if($bioFailures){throw "$bioFailures setup check(s) need attention. Follow README.md."}
+if($bioFailures){throw "$bioFailures setup check(s) need attention. Follow docs/SETUP.md."}
 Write-Host 'Setup checks passed. Start the app, then verify identification_available at /health.'

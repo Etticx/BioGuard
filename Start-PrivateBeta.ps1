@@ -11,7 +11,7 @@ $bioBundledNode = Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primar
 $bioNode = if (Test-Path -LiteralPath $bioBundledNode) { $bioBundledNode } else { (Get-Command node).Source }
 $bioVersion = (& $bioNode --version).TrimStart('v') -as [version]
 if ($bioVersion -lt [version]'22.13.0') { throw 'Use Node 24 LTS (or Node 22.13+) to run this beta.' }
-if (-not (Test-Path -LiteralPath $bioPython)) { throw 'Prepare backend/.venv using README.md first.' }
+if (-not (Test-Path -LiteralPath $bioPython)) { throw 'Prepare backend/.venv using docs/SETUP.md first.' }
 # Probe the actual IPv4 socket: Windows listener enumeration can miss an occupied port.
 $bioApiProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any,$ApiPort)
 try {

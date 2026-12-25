@@ -7,7 +7,7 @@ $bioPython = Join-Path $bioRoot 'backend/.venv/Scripts/python.exe'
 $bioTunnel = Join-Path $bioRoot 'backend/data/tools/cloudflared.exe'
 $bioData = Join-Path $bioRoot 'backend/data/remote-beta'
 $bioDist = Join-Path $bioRoot 'mobile/.beta-dist'
-if (-not (Test-Path -LiteralPath $bioPython)) { throw 'Prepare the backend environment first; see README.md.' }
+if (-not (Test-Path -LiteralPath $bioPython)) { throw 'Prepare the backend environment first; see docs/SETUP.md.' }
 if (-not (Test-Path -LiteralPath $bioTunnel)) { throw 'Install the official Windows cloudflared utility at backend/data/tools/cloudflared.exe first.' }
 if (-not (Test-Path -LiteralPath (Join-Path $bioDist 'index.html'))) { throw 'Export the private beta web app into mobile/.beta-dist first.' }
 $bioProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$ApiPort)

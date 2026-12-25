@@ -8,7 +8,7 @@ Pulling GitHub updates the source code. It does not update an APK already instal
 
 ## Another computer
 
-Follow the root README: clone (or pull with a clean working tree), run Setup-Local.ps1, run Check-Setup.ps1, then Start-PrivateBeta.ps1 -Mode Web or -Mode Expo. Setup includes the PDF dependency, trained model and new local demo accounts. Do not copy the original computer's environments, private data or API keys.
+Follow [SETUP.md](SETUP.md): clone (or pull with a clean working tree), run Setup-Local.ps1, run Check-Setup.ps1, then Start-PrivateBeta.ps1 -Mode Web or -Mode Expo. Setup includes the PDF dependency, trained model and new local demo accounts. Do not copy the original computer's environments, private data or API keys.
 
 For browser-only updates use `npm run build:web:beta` from mobile/. This preserves private-beta sign-in and same-origin cookies. Restart the backend after Python changes or dependency updates.
 
